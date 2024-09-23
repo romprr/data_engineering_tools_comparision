@@ -1,10 +1,11 @@
 import os
 from dotenv import load_dotenv
 
-def get_user() :
-    load_dotenv()
-    return os.getenv('API_USER')
+class Credentials() :
+    def __init__(self) -> None:
+        load_dotenv()
+    def get_user() :
+        return os.getenv('API_USER')
 
-def get_key() :
-    load_dotenv()
-    return os.getenv('API_KEY')
+    def get_key() :
+        return os.getenv('API_KEY')
