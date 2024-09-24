@@ -3,16 +3,15 @@ import wget
 import os
 import gzip
 import json
-import dotenv
+from infos_loader import Credentials
 
 class DailyLoader():
     def __init__(self) -> None:
-        dotenv.load_dotenv()
         
-        self.data = os.getenv('DATA')
-        self.download = os.getenv('DOWNLOAD')
-        self.path_in = os.path.join(os.getenv('DOWNLOAD'), 'movies_ids.json.gz')
-        self.path_out = os.path.join(os.getenv('DATA'), 'movies_ids.json')
+        self.data = Credentials.get_data()
+        self.download = Credentials.get_download()
+        self.path_in = os.path.join(Credentials.get_download(), 'movies_ids.json.gz')
+        self.path_out = os.path.join(Credentials.get_data(), 'movies_ids.json')
         
     def loadDailyMoviesID(self):
     
@@ -61,7 +60,19 @@ class DailyLoader():
             os.remove(os.path.join(self.data, 'clean_ids.txt'))
             self.getAllMoviesIds()
     
+    def createStructure(self):
+        if not os.path.isdir(self.download) :
+            os.mkdir(self.download)
+        if not os.path.isdir(self.data) :
+            os.mkdir(self.data)
+        with open(os.path.join(self.data, 'movies.json'), 'a'): pass
+        with open(os.path.join(self.data, 'genres.json'), 'a'): pass
+        with open(os.path.join(self.data, 'cast.json'), 'a'): pass
+        with open(os.path.join(self.data, 'productions.json'), 'a'): pass
+    
     def load(self):
+        Credentials.has_env_and_has_key()
+        self.createStructure()
         self.loadDailyMoviesID()
         self.unzipDailyMoviesID()
         self.getAllMoviesIds()

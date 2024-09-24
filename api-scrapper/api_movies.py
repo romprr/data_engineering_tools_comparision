@@ -2,6 +2,7 @@ import requests
 import dotenv
 import os
 from infos_loader import Credentials
+import json
 
 class MovieAPI() :
     
@@ -23,11 +24,11 @@ class MovieAPI() :
     def getProductionsFromMovie(self, jsonMovie : dict) -> list :
         return jsonMovie['production_companies']
     
-    def getGenresFromMovie(self, jsonMovie : dict) -> list :
+    def getGenresFromMovie(self, jsonMovie : dict) -> list :        
         return jsonMovie['genres']
     
-    def getMovieCast(self, movieId : int):
-        url = 'https://api.themoviedb.org/3/movie/{movieId}/credits?language=en-US'
+    def getMovieCast(self, movieId : int) -> list:
+        url = f'https://api.themoviedb.org/3/movie/{movieId}/credits?language=en-US'
 
         headers = {
             "accept": "application/json",
@@ -36,7 +37,7 @@ class MovieAPI() :
 
         response = requests.get(url, headers=headers)
 
-        return response.json()
+        return response.json()['cast']
     
     def stripJsonMovie(self, jsonMovie: dict) -> dict:
         
@@ -72,9 +73,14 @@ class MovieAPI() :
         cast = self.getMovieCast(movieId)
         production = self.getProductionsFromMovie(movie)
         self.stripJsonMovie(movie)
-        return {
-            'movie' : movie,
-            'cast' : cast,
-            'genres' : genres,
-            'production_companies' : production
-        }
+        return movie, cast, genres, production
+    
+    def saveDataToJson(self, movie : dict, genres, cast, production) :
+        if movie != {} :
+            with open(os.path.join(Credentials.get_data(), 'movies.json'), 'r') as movie_file_read:
+                movie_data = json.load(movie_file_read)
+            movie_id = movie.pop['id']
+            movie_data['movies'][movie_id] = movie
+            with open(os.path.join(Credentials.get_data(), 'movies.json'), 'w') as movie_file_write:
+                json.dump(movie_data, movie_file_write, indent=4)
+            
