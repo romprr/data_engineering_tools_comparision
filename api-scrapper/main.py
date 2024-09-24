@@ -8,7 +8,7 @@ d.load()
 m = MovieAPI()
 
 # COMMENT IF YOU WANT TO LOAD ALL
-m.loadMultiple(20)
+m.loadMultiple(50)
 
 # IF YOU WANT TO LOAD EVEYTHING UNCOMMENT THE LINE UNDER THIS ONE 
 # m.loadAll()
