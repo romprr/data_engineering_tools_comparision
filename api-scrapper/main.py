@@ -6,5 +6,9 @@ import os
 d = DailyLoader()
 d.load()
 m = MovieAPI()
-movie, cast, genre, production = m.loadFullMovieData(2)
-m.saveDataToJson(movie, genre, cast, production)
+
+# COMMENT IF YOU WANT TO LOAD ALL
+m.loadMultiple(10)
+
+# IF YOU WANT TO LOAD EVEYTHING UNCOMMENT THE LINE UNDER THIS ONE 
+# m.loadAll()
