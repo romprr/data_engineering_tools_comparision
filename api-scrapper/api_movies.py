@@ -144,7 +144,7 @@ class MovieAPI() :
                     company_id = company['id']
                     production_data[str(company_id)] = company
                 json.dump(production_data, production_file_write, indent=4)
-        print('Saved one')
+        # print('Saved one')
     
     def loadMultiple(self, number:int = 10) :
         with open(os.path.join(Credentials.get_data(), 'clean_ids.txt'), 'r', encoding='utf8') as ids_file:
