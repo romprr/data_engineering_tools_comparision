@@ -65,14 +65,19 @@ class DailyLoader():
             os.mkdir(self.download)
         if not os.path.isdir(self.data) :
             os.mkdir(self.data)
-        with open(os.path.join(self.data, 'movies.json'), 'a'): pass
-        with open(os.path.join(self.data, 'genres.json'), 'a'): pass
-        with open(os.path.join(self.data, 'cast.json'), 'a'): pass
-        with open(os.path.join(self.data, 'productions.json'), 'a'): pass
+        with open(os.path.join(self.data, 'movies.json'), 'w') as jsonfile:
+            json.dump({}, jsonfile, indent=4)
+        with open(os.path.join(self.data, 'genres.json'), 'w') as jsonfile:
+            json.dump({}, jsonfile, indent=4)
+        with open(os.path.join(self.data, 'cast.json'), 'w') as jsonfile: 
+            json.dump({}, jsonfile, indent=4)
+        with open(os.path.join(self.data, 'productions.json'), 'w') as jsonfile: 
+            json.dump({}, jsonfile, indent=4)
     
     def load(self):
         Credentials.has_env_and_has_key()
         self.createStructure()
+        print('structure created')
         self.loadDailyMoviesID()
         self.unzipDailyMoviesID()
         self.getAllMoviesIds()
