@@ -75,22 +75,26 @@ class MovieAPI() :
         self.stripJsonMovie(movie)
         return movie, cast, genres, production
     
-    def saveDataToJson(self, movie : dict, genres : list, cast, production) :
+    def saveDataToJson(self, movie : dict, genres : list = [], cast : list = [], production : list = []) :
         if movie != {} :
-            with open(os.path.join(Credentials.get_data(), 'movies.json'), 'r') as movie_file_read:
+            with open(os.path.join(Credentials.get_data(), 'movies.json'), 'r', encoding='utf8') as movie_file_read:
                 movie_data = json.load(movie_file_read)
             movie_id = movie.pop('id')
-            movie_data[movie_id] = movie
-            with open(os.path.join(Credentials.get_data(), 'movies.json'), 'w') as movie_file_write:
+            movie_data[str(movie_id)] = movie
+            with open(os.path.join(Credentials.get_data(), 'movies.json'), 'w', encoding='utf8') as movie_file_write:
                 json.dump(movie_data, movie_file_write, indent=4)
             print('movie saved !') 
         
         if genres != [] :
-            with open(os.path.join(Credentials.get_data(), 'genres.json'), 'r') as genres_file_read:
+            with open(os.path.join(Credentials.get_data(), 'genres.json'), 'r', encoding='utf8') as genres_file_read:
                 genres_data = json.load(genres_file_read)
-            with open(os.path.join(Credentials.get_data(), 'genres.json'), 'w') as genres_file_read:
+            
+            
+            with open(os.path.join(Credentials.get_data(), 'genres.json'), 'w', encoding='utf8') as genres_file_write:
                 for genre in genres :
-                    genres_data[genre['id']] = genre['name']
+                    genres_data[str(genre['id'])] = genre['name']
+                json.dump(genres_data, genres_file_write, indent=4)
             print('genres saved !')
+            
         
             

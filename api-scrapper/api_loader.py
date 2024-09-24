@@ -33,8 +33,8 @@ class DailyLoader():
     def unzipDailyMoviesID(self):
         
         if not os.path.isfile(self.path_out) :
-            with gzip.open(self.path_in, 'rb') as file :
-                with open(self.path_out, 'wb') as file_w :
+            with gzip.open(self.path_in, 'rt', encoding='utf8') as file :
+                with open(self.path_out, 'w', encoding='utf8') as file_w :
                     file_w.write(file.read())
             print('unzipped')
         else : 
@@ -51,8 +51,8 @@ class DailyLoader():
         data = []
         
         if not os.path.isfile(os.path.join(self.data, 'clean_ids.txt')) :
-            with open(os.path.join(self.data, 'clean_ids.txt'), 'w') as file_write :
-                with open(self.path_out, 'r') as file_read:
+            with open(os.path.join(self.data, 'clean_ids.txt'), 'w', encoding='utf8') as file_write :
+                with open(self.path_out, 'r', encoding='utf8') as file_read:
                     for line in file_read :
                         file_write.write('%s\n' % json.loads(line)['id'])
             print('Data saved to txt')
@@ -65,13 +65,13 @@ class DailyLoader():
             os.mkdir(self.download)
         if not os.path.isdir(self.data) :
             os.mkdir(self.data)
-        with open(os.path.join(self.data, 'movies.json'), 'w') as jsonfile:
+        with open(os.path.join(self.data, 'movies.json'), 'w', encoding='utf8') as jsonfile:
             json.dump({}, jsonfile, indent=4)
-        with open(os.path.join(self.data, 'genres.json'), 'w') as jsonfile:
+        with open(os.path.join(self.data, 'genres.json'), 'w', encoding='utf8') as jsonfile:
             json.dump({}, jsonfile, indent=4)
-        with open(os.path.join(self.data, 'cast.json'), 'w') as jsonfile: 
+        with open(os.path.join(self.data, 'cast.json'), 'w', encoding='utf8') as jsonfile: 
             json.dump({}, jsonfile, indent=4)
-        with open(os.path.join(self.data, 'productions.json'), 'w') as jsonfile: 
+        with open(os.path.join(self.data, 'productions.json'), 'w', encoding='utf8') as jsonfile: 
             json.dump({}, jsonfile, indent=4)
     
     def load(self):
