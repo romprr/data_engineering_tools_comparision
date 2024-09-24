@@ -1,4 +1,5 @@
 .env
+/.venv
 /download
 /data
 /api-scrapper/__pycache__
