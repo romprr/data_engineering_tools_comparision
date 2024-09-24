@@ -3,14 +3,16 @@ import wget
 import os
 import gzip
 import json
+import dotenv
 
 class DailyLoader():
-    def __init__(self, path_out = 'data', download_path = 'download') -> None:
+    def __init__(self) -> None:
+        dotenv.load_dotenv()
         
-        self.data = path_out
-        self.download = download_path
-        self.path_in = os.path.join(download_path, 'movies_ids.json.gz')
-        self.path_out = os.path.join(path_out, 'movies_ids.json')
+        self.data = os.getenv('DATA')
+        self.download = os.getenv('DOWNLOAD')
+        self.path_in = os.path.join(os.getenv('DOWNLOAD'), 'movies_ids.json.gz')
+        self.path_out = os.path.join(os.getenv('DATA'), 'movies_ids.json')
         
     def loadDailyMoviesID(self):
     
