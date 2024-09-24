@@ -74,11 +74,23 @@ class DailyLoader():
         with open(os.path.join(self.data, 'productions.json'), 'w', encoding='utf8') as jsonfile: 
             json.dump({}, jsonfile, indent=4)
     
+    def restart(self):
+        self.createStructure()
+        with open(os.path.join(Credentials.get_data(), 'clean_ids.txt'), 'w', encoding='utf8') as clean_file:
+            clean_file.write('')
+        Credentials.unsetStarted()
+                
     def load(self):
         Credentials.has_env_and_has_key()
-        self.createStructure()
-        print('structure created')
-        self.loadDailyMoviesID()
-        self.unzipDailyMoviesID()
-        self.getAllMoviesIds()
-        self.clearFiles()
+        if not Credentials.hasStartedKey() :
+            self.createStructure()
+            self.loadDailyMoviesID()
+            self.unzipDailyMoviesID()
+            self.getAllMoviesIds()
+            self.clearFiles()
+            Credentials.setStarted()
+        else :
+            choice = input('The status of the data has already been loaded, do you want to restart all ? [y/any]')
+            if choice == 'y':
+                self.restart()
+                self.load()

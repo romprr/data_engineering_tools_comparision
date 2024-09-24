@@ -1,5 +1,5 @@
 import os
-from dotenv import load_dotenv
+from dotenv import load_dotenv, set_key
 
 class Credentials() :
     def has_env_and_has_key():
@@ -27,3 +27,15 @@ class Credentials() :
         Credentials.has_env_and_has_key()
         load_dotenv(override=True)
         return os.getenv('DOWNLOAD')
+    
+    def setStarted():
+        load_dotenv(override=True)
+        set_key('.env', 'STARTED', 'YES')
+    
+    def unsetStarted():
+        load_dotenv(override=True)
+        set_key('.env', 'STARTED', 'RESTART')
+    
+    def hasStartedKey():
+        load_dotenv(override=True)
+        return os.getenv('STARTED') == 'YES'
