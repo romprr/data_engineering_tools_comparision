@@ -12,6 +12,14 @@
 - Ajouter une clef d'api [TMDB](https://developer.themoviedb.org/reference/intro/authentication) ``API_KEY`` du fichier [env](/.env.make)
 - Renommer le fichier env en ``.env``
 - Installer python
+- Créer un environnement python
+    ```
+    python -m venv env
+    ```
+- Se connecter à l'environnement
+    ```
+    source env/bin.activate
+    ```
 - Installer les paquets nécessaires 
     ```
     pip install -r requirements.txt
