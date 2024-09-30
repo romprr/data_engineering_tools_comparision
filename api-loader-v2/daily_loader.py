@@ -14,7 +14,8 @@ class DailyLoader():
         
         self.movie = 'movie'
         self.cast = 'person'
-        self.production = 'production-company'
+        self.production = 'production_company'
+        self.series = 'tv_series'
         
     def loadDaily(self, file_name):
     
@@ -96,6 +97,8 @@ class DailyLoader():
             json.dump({}, jsonfile, indent=4)
         with open(os.path.join(self.data, f'{self.production}.json'), 'w', encoding='utf8') as jsonfile: 
             json.dump({}, jsonfile, indent=4)
+        with open(os.path.join(self.data, f'{self.series}.json'), 'w', encoding='utf8') as jsonfile: 
+            json.dump({}, jsonfile, indent=4)
     
     def restart(self):
         self.createStructure()
@@ -104,6 +107,8 @@ class DailyLoader():
         with open(os.path.join(Credentials.get_data(), f'{self.production}_clean_ids.txt'), 'w', encoding='utf8') as clean_file:
             clean_file.write('')
         with open(os.path.join(Credentials.get_data(), f'{self.cast}_clean_ids.txt'), 'w', encoding='utf8') as clean_file:
+            clean_file.write('')
+        with open(os.path.join(Credentials.get_data(), f'{self.series}_clean_ids.txt'), 'w', encoding='utf8') as clean_file:
             clean_file.write('')
         Credentials.unsetStarted()
 
@@ -114,6 +119,8 @@ class DailyLoader():
         with open(os.path.join(Credentials.get_data(), f'{self.production}_clean_ids.json'), 'w', encoding='utf8') as clean_file:
             clean_file.write('')
         with open(os.path.join(Credentials.get_data(), f'{self.cast}_clean_ids.json'), 'w', encoding='utf8') as clean_file:
+            clean_file.write('')
+        with open(os.path.join(Credentials.get_data(), f'{self.series}_clean_ids.json'), 'w', encoding='utf8') as clean_file:
             clean_file.write('')
         Credentials.unsetStarted()
                 
@@ -136,14 +143,16 @@ class DailyLoader():
                 url = f'http://files.tmdb.org/p/exports/{self.movie}_ids_{month}_{day}_{today.year}.json.gz'
                 print(f'Erreur : {err.code} pour les films, il se peut que les Daily Export de TMDB ne soient pas encore exportés\n Lien : {url}')
             
+            # Series
+            
             try:
-                self.loadDaily(self.cast)
-                self.unzipDaily(self.cast)
-                self.getAllIds_remake(self.cast)
-                self.clearFiles(self.cast)
+                self.loadDaily(self.series)
+                self.unzipDaily(self.series)
+                self.getAllIds_remake(self.series)
+                self.clearFiles(self.series)
             except HTTPError as err:
-                url = f'http://files.tmdb.org/p/exports/{self.cast}_ids_{month}_{day}_{today.year}.json.gz'
-                print(f'Erreur : {err.code} pour les castings, il se peut que les Daily Export de TMDB ne soient pas encore exportés\n Lien : {url}')
+                url = f'http://files.tmdb.org/p/exports/{self.series}_ids_{month}_{day}_{today.year}.json.gz'
+                print(f'Erreur : {err.code} pour les séries, il se peut que les Daily Export de TMDB ne soient pas encore exportés\n Lien : {url}')
             
             try:
                 self.loadDaily(self.production)

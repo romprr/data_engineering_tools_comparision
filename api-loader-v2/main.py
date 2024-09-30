@@ -46,4 +46,4 @@ d = DailyLoader()
 d.load()
 
 a_loader = AsyncLoader()
-a_loader.load_all(d.movie)
+a_loader.load_all(a_loader.series, d.series) # Chargement des séries
