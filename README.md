@@ -18,7 +18,7 @@
     ```
 - Se connecter à l'environnement
     ```
-    source env/bin.activate
+    source env/bin/activate
     ```
 - Installer les paquets nécessaires 
     ```
