@@ -2,40 +2,71 @@ import os
 from dotenv import load_dotenv, set_key
 
 class Credentials() :
-    def has_env_and_has_key():
+    """A class to use the .env file
+    """
+    def has_env_and_has_key() -> bool:
+        """Verify if the .env file has an API_KEY
+
+        Raises:
+            ValueError: No .env file existing or impossible to load it
+            ValueError: No API_KEY saved in .env file
+
+        Returns:
+            bool: True if the .env has API_KEY saved
+        """
         if not os.path.isfile('.env') or not load_dotenv(override=True) :
             raise ValueError('Merci de renomer .env.make en .env et d''ajouter votre clef d''api dans API_KEY')
         if load_dotenv(override=True) and os.getenv('API_KEY') in [None, ''] :
             raise ValueError('Merci de mettre votre clef d''api dans API_KEY')
         return True
-    def get_user() :
-        Credentials.has_env_and_has_key()
-        load_dotenv(override=True)
-        return os.getenv('API_USER')
 
-    def get_key() :
+    def get_key() -> str :
+        """Get the API_KEY
+
+        Returns:
+            str: Value of the API key
+        """
         Credentials.has_env_and_has_key()
         load_dotenv(override=True)
         return os.getenv('API_KEY')
     
-    def get_data() :
+    def get_data() -> str :
+        """Get the name of the data folder
+
+        Returns:
+            str: "data"
+        """
         Credentials.has_env_and_has_key()
         load_dotenv(override=True)
         return os.getenv('DATA')
     
-    def get_download() :
+    def get_download() -> str :
+        """Get the name of the download folder
+
+        Returns:
+            str: "download"
+        """
         Credentials.has_env_and_has_key()
         load_dotenv(override=True)
         return os.getenv('DOWNLOAD')
     
     def setStarted():
+        """Set STARTED to YES in .env file
+        """
         load_dotenv(override=True)
         set_key('.env', 'STARTED', 'YES')
     
     def unsetStarted():
+        """Set STARTED to 'RESTART' in .env file
+        """
         load_dotenv(override=True)
         set_key('.env', 'STARTED', 'RESTART')
     
-    def hasStartedKey():
+    def hasStartedKey() -> bool:
+        """Verify if the STARTED value in .env is set to 'YES'
+
+        Returns:
+            bool: True if STARTED=YES, else False.
+        """
         load_dotenv(override=True)
         return os.getenv('STARTED') == 'YES'

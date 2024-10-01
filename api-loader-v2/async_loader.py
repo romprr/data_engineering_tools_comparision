@@ -6,6 +6,8 @@ import aiohttp
 import json
 
 class AsyncLoader():
+    """Class with the functions needed to load data from the API.
+    """
     
     def __init__(self) -> None:
         
@@ -20,7 +22,15 @@ class AsyncLoader():
         self.production = 'company'
         self.series = 'tv'
     
-    async def loadX(self, x: int, type_url='movie', type_file='movie', max_req_rate = 50):
+    async def loadX(self, x: int = 50, type_url='movie', type_file='movie', max_req_rate = 50):
+        """Loads X number of movies, series, peoples or production companies
+
+        Args:
+            x (int, optional): Number to load. Defaults to 50.
+            type_url (str, optional): AsyncLoader.movie for exemple (needs to be from AsyncLoader). Defaults to 'movie'.
+            type_file (str, optional): DailyLoager.movie for exemple (needs to be from DailyLoader). Defaults to 'movie'.
+            max_req_rate (int, optional): Maximum of requests loaded every seconds. Defaults to 50.
+        """
         ids = []
         with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
             id_data = json.loads(file.read())
@@ -52,6 +62,15 @@ class AsyncLoader():
             file.write(json.dumps(data, indent=4))
     
     def load_all(self, type_url: str, type_file: str, x: int= 50, max_req_rate : int =50, ask_user_to_stop : bool = True):
+        """Load all the concepts such as movies, series, casting and production companies (ONLY)
+
+        Args:
+            type_url (str): The type of url (ex movie variable from AsyncLoader)
+            type_file (str): The type of file (ex movie variable from DailyLoader IMPORTANT TO USE DAILYLOADER)
+            x (int, optional): Number of requests to load at once. Defaults to 50.
+            max_req_rate (int, optional): Maxmimum rate of requests per seconds. Defaults to 50.
+            ask_user_to_stop (bool, optional): If true, each x loads the program will asks you if it can continue. Defaults to True.
+        """
         with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
             movie_len = len(json.loads(file.read()))
 
@@ -79,11 +98,11 @@ class AsyncLoader():
                     movie_len = len(json.loads(file.read()))
     
     async def loadGenres(self, type_url : str, max_req_rate : int =50) :
-        """Charge des genres (movie ou series) depuis l'API TMDB
+        """Load the genres of movies and series
 
         Args:
-            type_url (str): movie ou tv, permet de spécifier quel genres charger
-            max_req_rate (int, optional): Maximum de requêtes par secondes. Defaults to 50.
+            type_url (str): AsyncLoader.movie or .series
+            max_req_rate (int, optional): Maximum of requests per seconds. Defaults to 50.
         """        
             
         semaphore = asyncio.Semaphore(max_req_rate)
@@ -102,7 +121,15 @@ class AsyncLoader():
             asyncio.run(self.loadGenres(type_url, max_req_rate))
     
     
-    async def loadXCastingCredits(self, x, type_url: str, max_req_rate: int = 50, id_start = 0) :
+    async def loadXCastingCredits(self, type_url: str, x: int = 50, max_req_rate: int = 50, id_start = 0) :
+        """Loads all the castings where X actors appeared.
+
+        Args:
+            type_url (str): Type of casting (movie or series from AsyncLoader)
+            x (int): Number of peoples loaded
+            max_req_rate (int, optional): Maximum number of requests in one second. Defaults to 50.
+            id_start (int, optional): The id to start at. Defaults to 0.
+        """
         ids = []
         if not os.path.isfile(os.path.join(Credentials.get_data(), f'person_{type_url}_credits.json')):
             with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits.json'), 'w', encoding='utf8') as file:
@@ -132,10 +159,16 @@ class AsyncLoader():
         
         with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits.json'), 'w', encoding='utf8') as file:
             file.write(json.dumps(data, indent=4))
-        
-        return id_data
 
     def loadAllCredits(self, type_url : str, x : int = 50, max_req_rate : int = 50, ask_user_to_stop : bool = True) :
+        """Loads all the credits for movies or credits
+
+        Args:
+            type_url (str): AsyncLoader.movie or AsyncLoader.series
+            x (int, optional): Number of credits loaded at once. Defaults to 50.
+            max_req_rate (int, optional): Maximum of requests loaded at once. Defaults to 50.
+            ask_user_to_stop (bool, optional): Every x credits loaded will ask the user to continue. Defaults to True.
+        """
         with open(os.path.join(Credentials.get_data(), f'person.json'), 'r', encoding='utf8') as file :
             movie_len = len(json.loads(file.read()))
         
@@ -149,19 +182,19 @@ class AsyncLoader():
             
                 print(last_id, movie_len)
                 if movie_len < x :
-                    asyncio.run(self.loadXCastingCredits(movie_len, type_url, max_req_rate, id_start=last_id))
+                    asyncio.run(self.loadXCastingCredits(type_url, movie_len, max_req_rate, id_start=last_id))
                     last_id = movie_len-1
                 else :
-                    asyncio.run(self.loadXCastingCredits(x, type_url, max_req_rate, id_start=last_id))
+                    asyncio.run(self.loadXCastingCredits(type_url, x,max_req_rate, id_start=last_id))
                     last_id += x
                 user_continue = bool(int(input(f'{x} Crédits ont été ajoutés, voulez vous continuer ? [1/0]')))
                 
         else :
             while movie_len != 0 :
                 if movie_len < x :
-                    asyncio.run(self.loadXCastingCredits(movie_len, type_url, max_req_rate, id_start=last_id))
+                    asyncio.run(self.loadXCastingCredits(type_url, movie_len, max_req_rate, id_start=last_id))
                     last_id = movie_len-1
                 else :
-                    asyncio.run(self.loadXCastingCredits(x, type_url, max_req_rate, id_start= last_id))
+                    asyncio.run(self.loadXCastingCredits(type_url, x, max_req_rate, id_start= last_id))
                     last_id += x
     

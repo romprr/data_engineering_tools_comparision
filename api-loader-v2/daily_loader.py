@@ -7,6 +7,8 @@ from credentials import Credentials
 from urllib.error import HTTPError
 
 class DailyLoader():
+    """A class that makes it possible to load from the DailyFiles of TMDB API.
+    """
     def __init__(self) -> None:
         
         self.data = Credentials.get_data()
@@ -17,7 +19,12 @@ class DailyLoader():
         self.production = 'production_company'
         self.series = 'tv_series'
         
-    def loadDaily(self, file_name):
+    def loadDaily(self, file_name:str):
+        """Load a file from the daily files
+
+        Args:
+            file_name (str): The name of the file targetted (DailyLoader.movie for the movies)
+        """
     
         if not os.path.isfile(os.path.join(self.download, f'{file_name}_ids.json.gz')) :
             
@@ -46,7 +53,12 @@ class DailyLoader():
             # restart loading file
             self.loadDaily(file_name)
 
-    def unzipDaily(self, file_name):
+    def unzipDaily(self, file_name:str):
+        """Unzip the gzipped file from the daily files
+
+        Args:
+            file_name (str): The file name targetted (DailyLoader.movie for movies)
+        """
         
         file_path_in = os.path.join(self.download, f'{file_name}_ids.json.gz')
         file_path_out = os.path.join(self.data, f'{file_name}_ids.json')
@@ -62,11 +74,21 @@ class DailyLoader():
             # restart unzip
             self.unzipDaily(file_name)
     
-    def clearFiles(self, file_name):
+    def clearFiles(self, file_name : str):
+        """Delete the downloaded files and non clean files from the daily files.
+
+        Args:
+            file_name (str): The file name targetted (DailyLoader.movie for movies)
+        """
         os.remove(os.path.join(self.download, f'{file_name}_ids.json.gz'))
         os.remove(os.path.join(self.data, f'{file_name}_ids.json'))
     
-    def getAllIds(self, file_name) :
+    def getAllIds(self, file_name : str) :
+        """Get all the ids from the files and load them in a txt file
+
+        Args:
+            file_name (str): The file name targetted (DailyLoader.movie for movies)
+        """
         data = []
         
         if not os.path.isfile(os.path.join(self.data, f'{file_name}_clean_ids.txt')) :
@@ -79,7 +101,12 @@ class DailyLoader():
             os.remove(os.path.join(self.data, f'{file_name}_clean_ids.txt'))
             self.getAllIds(file_name)
     
-    def getAllIds_remake(self, file_name) :
+    def getAllIds_remake(self, file_name : str) :
+        """Same as getAllIds but load the ids in a json file
+
+        Args:
+            file_name (str): The file name targetted (DailyLoader.movie for movies)
+        """
         data = []
         
         if not os.path.isfile(os.path.join(self.data, f'{file_name}_clean_ids.json')) :
@@ -94,6 +121,8 @@ class DailyLoader():
             self.getAllIds_remake(file_name)
     
     def createStructure(self):
+        """Create all the json files needed
+        """
         if not os.path.isdir(self.download) :
             os.mkdir(self.download)
         if not os.path.isdir(self.data) :
@@ -108,6 +137,8 @@ class DailyLoader():
             json.dump({}, jsonfile, indent=4)
     
     def restart(self):
+        """Recreate the structure in download and clean the files in data folder
+        """
         self.createStructure()
         with open(os.path.join(Credentials.get_data(), f'{self.movie}_clean_ids.txt'), 'w', encoding='utf8') as clean_file:
             clean_file.write('')
@@ -120,6 +151,8 @@ class DailyLoader():
         Credentials.unsetStarted()
 
     def restart_remake(self):
+        """Same as restart but with only json files
+        """
         self.createStructure()
         with open(os.path.join(Credentials.get_data(), f'{self.movie}_clean_ids.json'), 'w', encoding='utf8') as clean_file:
             clean_file.write('')
@@ -132,6 +165,8 @@ class DailyLoader():
         Credentials.unsetStarted()
                 
     def load(self):
+        """Complete method to load all the daily files needed
+        """
         Credentials.has_env_and_has_key()
         if not Credentials.hasStartedKey() :
             self.createStructure()

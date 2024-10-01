@@ -7,6 +7,8 @@ import aiohttp
 import aiofiles
 
 class ApiLoader() :
+    """Class with the methods to make the requests.
+    """
     def __init__(self) -> None:
         self.MAX_THREADS = 4
         
@@ -18,7 +20,17 @@ class ApiLoader() :
     def transform_to_url(self, id : int, data_type = 'movie_id') -> dict :
         return f'https://api.themoviedb.org/3/movie/{id}{data_type}?language=en-US'
 
-    async def fetch_and_save(self, url, semaphore, list_to_save = [], isGenre : bool = False, isCredits : bool = False, personCreditId : int = None):
+    async def fetch_and_save(self, url: str, semaphore, list_to_save:list|dict = {}, isGenre : bool = False, isCredits : bool = False, personCreditId : int = None):
+        """Function to fetch data from the API and save it inside the list_to_save.
+
+        Args:
+            url (str): url of the api to request.
+            semaphore (_type_): Semaphore class from asyncio 
+            list_to_save (list | dict, optional): The dictionnary or list to save the data to. Defaults to [].
+            isGenre (bool, optional): If the data to load is from the genre concept. Defaults to False.
+            isCredits (bool, optional): If the data to load is from the credits concept. Defaults to False.
+            personCreditId (int, optional): If data is from Credit concept, the id of the person targetted. Defaults to None.
+        """
         async with semaphore :
             async with aiohttp.ClientSession(headers=self.headers) as session:
                 async with session.get(url) as response :
