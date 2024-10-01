@@ -24,9 +24,18 @@ class DailyLoader():
             file_path = os.path.join(self.download, f'{file_name}_ids.json.gz')
             
             today = datetime.datetime.now()
-            day = str(today.day) if today.day > 9 else f'0{today.day}'
-            month = str(today.month) if today.month > 9 else f'0{today.month}'
-            url = f'http://files.tmdb.org/p/exports/{file_name}_ids_{month}_{day}_{today.year}.json.gz'
+            
+            if datetime.datetime.utcnow().hour < 8 :
+                yesterday = datetime.date.fromordinal(today.toordinal()-1)
+                day = str(yesterday.day) if yesterday.day > 9 else f'0{yesterday.day}'
+                month = str(yesterday.month) if yesterday.month > 9 else f'0{yesterday.month}'
+                year = yesterday.year
+            else :
+                day = str(today.day) if today.day > 9 else f'0{today.day}'
+                month = str(today.month) if today.month > 9 else f'0{today.month}'
+                year = today.year
+            
+            url = f'http://files.tmdb.org/p/exports/{file_name}_ids_{month}_{day}_{year}.json.gz'
             
             wget.download(url, file_path)
             print('\ndownloaded')
@@ -90,8 +99,6 @@ class DailyLoader():
         if not os.path.isdir(self.data) :
             os.mkdir(self.data)
         with open(os.path.join(self.data, f'{self.movie}.json'), 'w', encoding='utf8') as jsonfile:
-            json.dump({}, jsonfile, indent=4)        
-        with open(os.path.join(self.data, 'genres.json'), 'w', encoding='utf8') as jsonfile:
             json.dump({}, jsonfile, indent=4)
         with open(os.path.join(self.data, f'{self.cast}.json'), 'w', encoding='utf8') as jsonfile: 
             json.dump({}, jsonfile, indent=4)
@@ -153,6 +160,15 @@ class DailyLoader():
             except HTTPError as err:
                 url = f'http://files.tmdb.org/p/exports/{self.series}_ids_{month}_{day}_{today.year}.json.gz'
                 print(f'Erreur : {err.code} pour les séries, il se peut que les Daily Export de TMDB ne soient pas encore exportés\n Lien : {url}')
+            
+            try:
+                self.loadDaily(self.cast)
+                self.unzipDaily(self.cast)
+                self.getAllIds_remake(self.cast)
+                self.clearFiles(self.cast)
+            except HTTPError as err:
+                url = f'http://files.tmdb.org/p/exports/{self.cast}_ids_{month}_{day}_{today.year}.json.gz'
+                print(f'Erreur : {err.code} pour les personnes, il se peut que les Daily Export de TMDB ne soient pas encore exportés\n Lien : {url}')
             
             try:
                 self.loadDaily(self.production)

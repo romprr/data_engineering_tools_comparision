@@ -1,5 +1,10 @@
 from daily_loader import DailyLoader
 from async_loader import AsyncLoader
+import datetime
+
+import os
+from credentials import Credentials
+import json
 
 if __name__ == '__main__':
     d = DailyLoader()
@@ -7,7 +12,15 @@ if __name__ == '__main__':
 
     a_loader = AsyncLoader()
     # Pour charger les films, remplacer "series" par "movie"
+    
+    a_loader.load_all(a_loader.movie, d.movie)
     a_loader.load_all(a_loader.series, d.series)
+    a_loader.load_all(a_loader.cast, d.cast)
+    a_loader.load_all(a_loader.production, d.production)
+    a_loader.loadAllGenres()
+    
+    a_loader.loadAllCredits(a_loader.movie)
+    a_loader.loadAllCredits(a_loader.series)
     
     # Code pour charger par plage de 200 requêtes
     # a_loader.load_all(a_loader.series, d.series, 200)
@@ -19,3 +32,7 @@ if __name__ == '__main__':
     
     # Code pour augmenter le nombre de requêtes faites avant de mettre un temps de pause (avec les paramètres du cas précédent)
     # a_loader.load_all(a_loader.series, d.series, 200, max_req_rate=100 ask_user_to_stop=False)
+
+
+# with open(os.path.join(Credentials.get_data(), f'tv_series_clean_ids.json'), 'r', encoding='utf8') as file :
+#     print(len(json.loads(file.read())))
