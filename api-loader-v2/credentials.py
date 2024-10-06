@@ -81,7 +81,7 @@ class Credentials() :
             str : The value stored in the .env file
         """
         load_dotenv(override=True)
-        return os.get_env(value_name.upper())
+        return os.getenv(value_name.upper())
     
     def set_env_value(value_name : str, value) :
         """Helps setting a value in the env file
@@ -91,4 +91,4 @@ class Credentials() :
             value (any): The value, must be able to transform to str
         """
         load_dotenv(override=True)
-        set_key('.env', value_name.upper, str(value))
+        set_key('.env', value_name.upper(), str(value))

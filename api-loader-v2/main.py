@@ -12,7 +12,7 @@ if __name__ == '__main__':
 
     a_loader = AsyncLoader()
     # Pour charger les films, remplacer "series" par "movie"
-    a_loader.load_all(a_loader.movie, d.movie, nb_oc_per_file=50)
+    # a_loader.load_all(a_loader.movie, d.movie, nb_oc_per_file=50)
     
     # Chargement complet des données avec demandes à l'utilisateur toutes les 40 requêtes
     # a_loader.load_all(a_loader.movie, d.movie, nb_oc_per_file=50)
@@ -21,7 +21,7 @@ if __name__ == '__main__':
     # a_loader.load_all(a_loader.production, d.production)
     # a_loader.loadAllGenres()
     
-    # a_loader.loadAllCredits(a_loader.movie)
+    a_loader.loadAllCredits(a_loader.movie, nb_oc_per_file=50000)
     # a_loader.loadAllCredits(a_loader.series)
     
     # Code pour charger par plage de 200 requêtes
