@@ -50,6 +50,11 @@ class AsyncLoader():
         semaphore = asyncio.Semaphore(max_req_rate)
 
         for i in range(0, iterations, x):
+            
+            if not os.path.isfile(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json')) :
+                with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file :
+                    file.write(json.dumps({}, indent=4))
+                            
             with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'r', encoding='utf8') as file:
                 data = json.loads(file.read())
                 
