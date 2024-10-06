@@ -70,3 +70,25 @@ class Credentials() :
         """
         load_dotenv(override=True)
         return os.getenv('STARTED') == 'YES'
+    
+    def get_env_value(value_name : str) :
+        """Get a value by its key name
+
+        Args:
+            value_name (str): Name of the key
+
+        Returns:
+            str : The value stored in the .env file
+        """
+        load_dotenv(override=True)
+        return os.get_env(value_name.upper())
+    
+    def set_env_value(value_name : str, value) :
+        """Helps setting a value in the env file
+
+        Args:
+            value_name (str): The name of the key related to the value
+            value (any): The value, must be able to transform to str
+        """
+        load_dotenv(override=True)
+        set_key('.env', value_name.upper, str(value))

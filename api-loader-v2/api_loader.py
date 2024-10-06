@@ -37,12 +37,18 @@ class ApiLoader() :
                     if response.status == 200 :
                         new_data = await response.json()
                         if isGenre :
+                            genre_dict = {}
                             for genre in new_data['genres'] :
-                                list_to_save[genre.pop('id')] = genre['name']
+                                genre_dict[str(genre.pop('id'))] = genre['name']
+                                return genre_dict
                         elif isCredits :
-                            list_to_save[str(personCreditId)] = new_data['cast']
+                            credit_dict = {}
+                            credit_dict[str(personCreditId)] = new_data['cast']
+                            return credit_dict
                         else :
-                            list_to_save[new_data.pop('id')] = new_data
+                            save_dict = {}
+                            save_dict[str(new_data.pop('id'))] = new_data
+                            return save_dict
                     else:
                         print(f"Échec de la requête : {response.status}")
                     

@@ -22,7 +22,12 @@ class AsyncLoader():
         self.production = 'company'
         self.series = 'tv'
     
-    async def loadX(self, x: int = 50, type_url='movie', type_file='movie', save_to_file : str = None, max_req_rate = 50):
+    def fusio_dict(self, dict_o, dict_n) :
+        for d in dict_n :
+            dict_o.update(d)
+        
+    
+    async def loadX(self, x: int = 50, type_url='movie', type_file='movie', save_to_file : str = None, max_req_rate = 50, asks_user_to_stop = True, nb_oc_per_file : int = 50000):
         """Loads X number of movies, series, peoples or production companies
 
         Args:
@@ -32,37 +37,68 @@ class AsyncLoader():
             save_to_file (str, optional) : The file to save the data, if None save_to_file = type_file
             max_req_rate (int, optional): Maximum of requests loaded every seconds. Defaults to 50.
         """
-        ids = []
+        file_number = 0
+        number_saved = 0
+        
+        
         if save_to_file == None :
             save_to_file = type_file
+        
         with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
-            id_data = json.loads(file.read())
-
-            for i in range(x) :
-                if i >= x :
-                    break
-                ids.append(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US')
-        
-        with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
-            file.write(json.dumps(id_data, indent=4))
-        
-        with open(os.path.join(Credentials.get_data(), f'{save_to_file}.json'), 'r', encoding='utf8') as file:
-            data = json.loads(file.read())
+                iterations = len(json.loads(file.read()))
             
         semaphore = asyncio.Semaphore(max_req_rate)
-        tasks = []
-        for i, url in enumerate(ids):
-            # Limite à 50 requêtes par seconde
-            if i > 0 and i % max_req_rate == 0:
-                await asyncio.sleep(1)
-                tasks.append(self.api.fetch_and_save(url, semaphore , data))
-            else:
-                tasks.append(self.api.fetch_and_save(url, semaphore , data))
-        
-        await asyncio.gather(*tasks)
 
-        with open(os.path.join(Credentials.get_data(), f'{save_to_file}.json'), 'w', encoding='utf8') as file:
-            file.write(json.dumps(data, indent=4))
+        for i in range(0, iterations, x):
+            with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'r', encoding='utf8') as file:
+                data = json.loads(file.read())
+                
+            with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
+                id_data = json.loads(file.read())
+            
+            if len(id_data) - i+1 < x :
+                group_url = id_data[i:len(id_data)-1]
+                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
+                
+                results = await asyncio.gather(*tasks)
+                
+                self.fusio_dict(data, results)
+                
+                with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file:
+                    file.write(json.dumps(data, indent=4))     
+                
+                with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
+                    file.write(json.dumps(id_data, indent=4))       
+                              
+                break
+            else :
+                group_url = id_data[i:i+x]
+                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
+                await asyncio.sleep(1)
+                results = await asyncio.gather(*tasks)
+                
+                
+                self.fusio_dict(data, results)
+
+                with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file:
+                    file.write(json.dumps(data, indent=4))
+                number_saved += x
+                # Upgrade the number in the file name
+                if number_saved >= nb_oc_per_file :
+                    file_number += 1
+                    number_saved = 0
+                    if not os.path.isfile(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json')) :
+                        with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file :
+                            file.write(json.dumps({}, indent=4))
+                if asks_user_to_stop :
+                    entry = int(input(f'{abs(x)} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]'))
+                    if entry == 0 :
+                        with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
+                            file.write(json.dumps(id_data, indent=4))
+                        return
+                with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
+                    file.write(json.dumps(id_data, indent=4))
+                
     
     def load_all(self, type_url: str, type_file: str, x: int= 50, max_req_rate : int =50, ask_user_to_stop : bool = True, nb_oc_per_file: int = 200000):
         """Load all the concepts such as movies, series, casting and production companies (ONLY)
@@ -75,59 +111,7 @@ class AsyncLoader():
             ask_user_to_stop (bool, optional): If true, each x loads the program will asks you if it can continue. Defaults to True.
             nb_oc_per_file (int, optional) : Sets the maximum number of occurences in a file, after it will create a new file
         """
-        with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
-            movie_len = len(json.loads(file.read()))
-        
-        number_saved = 0
-        file_number = 0
-
-        user_continue = ask_user_to_stop
-        if user_continue :
-            while user_continue and movie_len != 0 :
-                
-                to_save = str(type_file) + str(file_number)
-                
-                if not os.path.isfile(os.path.join(Credentials.get_data(), f'{to_save}.json')) :
-                    with open(os.path.join(Credentials.get_data(), f'{to_save}.json'), 'w', encoding='utf8') as file :
-                        file.write(json.dumps({}, indent=4))
-                
-                if movie_len < x :
-                    asyncio.run(self.loadX(movie_len, type_url, type_file, to_save, max_req_rate))
-                    user_continue = bool(int(input(f'{abs(x-movie_len)} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]')))
-                    number_saved += movie_len
-                else :
-                    asyncio.run(self.loadX(x, type_url, type_file, to_save, max_req_rate))
-                    user_continue = bool(int(input(f'{x} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]')))
-                    number_saved += x
-                
-                
-                with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
-                    movie_len = len(json.loads(file.read()))
-                if number_saved >= nb_oc_per_file :
-                    file_number += 1
-                    number_saved = 0
-
-        else :
-            while movie_len != 0 :
-                
-                to_save = str(type_file) + str(file_number)
-                
-                if not os.path.isfile(os.path.join(Credentials.get_data(), f'{to_save}.json')) :
-                    with open(os.path.join(Credentials.get_data(), f'{to_save}.json'), 'w', encoding='utf8') as file :
-                        file.write(json.dumps({}, indent=4))                
-                
-                if movie_len < x :
-                    asyncio.run(self.loadX(movie_len, type_url, type_file, to_save, max_req_rate))
-                    number_saved += movie_len
-                else :
-                    asyncio.run(self.loadX(x, type_url, type_file, to_save, max_req_rate))
-                    number_saved += x
-                
-                with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'r', encoding='utf8') as file :
-                    movie_len = len(json.loads(file.read()))
-                if number_saved >= nb_oc_per_file :
-                    file_number += 1
-                    number_saved = 0
+        asyncio.run(self.loadX(x, type_url, type_file, max_req_rate=max_req_rate, asks_user_to_stop=ask_user_to_stop, nb_oc_per_file=nb_oc_per_file))
 
     
     async def loadGenres(self, type_url : str, max_req_rate : int =50) :
