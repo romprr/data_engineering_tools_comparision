@@ -51,6 +51,7 @@ class ApiLoader() :
                             return save_dict
                     else:
                         print(f"Échec de la requête : {response.status}")
+                        return {}
                     
 
     
