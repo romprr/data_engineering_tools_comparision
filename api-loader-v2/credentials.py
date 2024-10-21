@@ -92,3 +92,17 @@ class Credentials() :
         """
         load_dotenv(override=True)
         set_key('.env', value_name.upper(), str(value))
+    
+    def save_one_error(error_code) :
+        load_dotenv(override=True)
+        set_key('.env', error_code, str(1))
+    
+    def add_iteration_error(error_code) :
+        load_dotenv(override=True)
+        set_key('.env', error_code, str(int(Credentials.get_env_value(error_code)) + 1))
+    
+    def env_error(error_code) :
+        if os.getenv(error_code) != None :
+            Credentials.add_iteration_error(error_code)
+        else :
+            Credentials.save_one_error(error_code)

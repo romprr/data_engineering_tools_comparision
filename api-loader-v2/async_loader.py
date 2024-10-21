@@ -63,7 +63,14 @@ class AsyncLoader():
             
             if len(id_data) - i+1 < x :
                 group_url = id_data.copy()
-                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
+                for ind in range(len(group_url)) :
+                    if ind > 0 and i % max_req_rate == 0 :
+                        await asyncio.sleep(1)
+                        tasks.append(self.api)
+                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data))
+                    else :
+                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data))
+                # tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
                 
                 results = await asyncio.gather(*tasks)
                 
@@ -176,7 +183,14 @@ class AsyncLoader():
                     id_data = list(json.loads(file.read()).keys())[env_val:]
                 
                 group = id_data[i:iterations-1]
-                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id) for person_id in group ]
+                for ind in group :
+                    person_id = group[ind]
+                    if ind > 0 and i % max_req_rate == 0 :
+                        await asyncio.sleep(1)
+                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id))
+                    else :
+                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id))
+                        
                 
                 with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'r', encoding='utf8') as file:
                     data = json.loads(file.read())
@@ -196,9 +210,15 @@ class AsyncLoader():
                 # Get the ids      
                 with open(os.path.join(Credentials.get_data(), f'person{file_number}.json'), 'r', encoding='utf8') as file :
                     id_data = list(json.loads(file.read()).keys())[env_val:]
+                tasks = []
                 
-                group = id_data[i:i+x]
-                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id) for person_id in group ]
+                for ind in group :
+                    person_id = group[ind]
+                    if ind > 0 and i % max_req_rate == 0 :
+                        await asyncio.sleep(1)
+                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id))
+                    else :
+                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id))
                 
                 results = await asyncio.gather(*tasks)
                 

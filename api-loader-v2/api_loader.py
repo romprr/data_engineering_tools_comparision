@@ -50,7 +50,7 @@ class ApiLoader() :
                             save_dict[str(new_data.pop('id'))] = new_data
                             return save_dict
                     else:
-                        print(f"Échec de la requête : {response.status}")
+                        Credentials.env_error(str(response.status)) # Iterates number of errors
                         return {}
                     
 
