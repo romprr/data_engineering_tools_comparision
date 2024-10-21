@@ -121,13 +121,14 @@ class Clickhouse_db:
                 series[serie_id]['original_name'],
                 series[serie_id]['popularity'],
                 series[serie_id]['vote_average'],
-                series[serie_id]['vote_count']]
-                for serie_id in series.keys()]
+                series[serie_id]['vote_count']
+                ] for serie_id in series.keys()]
         self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'next_episode_to_air', 'number_of_episode', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
         print('--------------- Séries insérés ---------------')
 
     def __getNameCreatedBy(self, createdBy : dict):
-        return createdBy if not createdBy else createdBy[0]['name']
+        return [creators['name'] for creators in createdBy] if createdBy else []
+
 
     def __insert_1_serie_type(self, serieGenre : str, table : str):
         data = []
@@ -238,7 +239,7 @@ class Clickhouse_db:
         self.client.query("""CREATE TABLE IF NOT EXISTS listeSeries(
                         id                    Int256,
                         name                  String,
-                        created_by            String,
+                        created_by            Array(Nullable(String)),
                         first_air_date        Nullable(Date32),
                         languages             Array(String),
                         last_air_date         Nullable(Date32),
