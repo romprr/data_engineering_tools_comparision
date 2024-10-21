@@ -1,4 +1,4 @@
-from connect import load_corpus
+from connect import Clickhouse_db
 import json
 import re
 import os
@@ -14,8 +14,9 @@ fichiers_json = [fichier for fichier in os.listdir(chemin) if re.match(regex, fi
 
 print('Listes des fichiers trouvés : '+str(fichiers_json))
 
+db = Clickhouse_db(regenerate=True)
+
 for fichier in fichiers_json:
     with open(f".\data\{fichier}", 'r') as f:
         data = json.load(f)
-    print("Insertion des données du fichier : " + fichier)
-    load_corpus(data, fichier.split('.')[0], False, len(data))
+    db.load_corpus(data=data, type_file=fichier.split('.')[0])
