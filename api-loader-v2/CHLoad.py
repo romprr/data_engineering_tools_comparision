@@ -3,20 +3,22 @@ import json
 import re
 import os
 
-# Chemin du répertoire à explorer
-chemin = './data'
+if __name__ == '__main__':
 
-# Regex pour l'extension .json
-regex = r'^.*\.json$'
+    # Chemin du répertoire à explorer
+    chemin = './data'
 
-# Lister tous les fichiers du répertoire
-fichiers_json = [fichier for fichier in os.listdir(chemin) if re.match(regex, fichier)]
+    # Regex pour l'extension .json
+    regex = r'^.*\.json$'
 
-print('Listes des fichiers trouvés : '+str(fichiers_json))
+    # Lister tous les fichiers du répertoire
+    fichiers_json = [fichier for fichier in os.listdir(chemin) if re.match(regex, fichier)]
 
-db = Clickhouse_db(regenerate=True)
+    print('Listes des fichiers trouvés : '+str(fichiers_json))
 
-for fichier in fichiers_json:
-    with open(f".\data\{fichier}", 'r') as f:
-        data = json.load(f)
-    db.load_corpus(data=data, type_file=fichier.split('.')[0])
+    db = Clickhouse_db(regenerate=True)
+
+    for fichier in fichiers_json:
+        with open(f".\data\{fichier}", 'r') as f:
+            data = json.load(f)
+        db.load_corpus(data=data, type_file=fichier.split('.')[0])
