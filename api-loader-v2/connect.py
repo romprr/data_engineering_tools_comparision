@@ -2,11 +2,11 @@ import clickhouse_connect
 from dotenv import load_dotenv
 from datetime import datetime
 import os
-
+from Benchmark import Benchmark
 class Clickhouse_db:
 
     def __init__(self, regenerate : bool) -> None:
-        
+
         load_dotenv()
         self.client = clickhouse_connect.get_client(
         host=os.getenv('CLICKHOUSE_HOSTNAME'), 
@@ -18,38 +18,52 @@ class Clickhouse_db:
 
         if regenerate:
             print("Nouvelle génération de la base de données effectué")
-            self.deleteDBTables()
-            self.createDatabaseStructure()
+            with Benchmark('Delete Table'):
+                self.deleteDBTables()
+            with Benchmark('Create Table'):
+                self.createDatabaseStructure()
 
     def load_corpus(self, data : dict, type_file : str):
         match type_file:
             case 'movie' :
-                self.__insert_movies(data, 'listeFilms')
-                self.__movie_genre(data, 'movies_genres')
-                self.__movie_company(data, 'movie_company')
+                with Benchmark('Insert movies'):
+                    self.__insert_movies(data, 'listeFilms')
+                with Benchmark('Insert relation movie-genre'):
+                    self.__movie_genre(data, 'movies_genres')
+                with Benchmark('Insert relation movie-company'):
+                    self.__movie_company(data, 'movie_company')
             
             case 'tv_series' :
-                self.__insert_series(data, 'listeSeries')
-                self.__serie_genre(data, 'series_genres')
-                self.__serie_company(data, 'serie_company')
+                with Benchmark('Insert tv series'):
+                    self.__insert_series(data, 'listeSeries')
+                with Benchmark('Insert relation serie-genre'):
+                    self.__serie_genre(data, 'series_genres')
+                with Benchmark('Insert relation serie-company'):
+                    self.__serie_company(data, 'serie_company')
         
             case 'movie_genres' :
-                self.__insert_1_movie_type(data, 'listeGenresFilm')
+                with Benchmark('Insert movie genre'):
+                    self.__insert_1_movie_type(data, 'listeGenresFilm')
             
             case 'tv_genres' :
-                self.__insert_1_serie_type(data, 'listeGenresSerie')
+                with Benchmark('insert tv serie genre'):
+                    self.__insert_1_serie_type(data, 'listeGenresSerie')
             
             case 'person' :
-                self.__insert_1_acteur(data, 'listeActeur')
+                with Benchmark('insert actors'):
+                    self.__insert_1_acteur(data, 'listeActeur')
 
             case 'person_movie_credits' :
-                self.__insert_1_movie_actor(data, 'listeFilmCredit')
+                with Benchmark('Insert relation movie_actors'):    
+                    self.__insert_1_movie_actor(data, 'listeFilmCredit')
 
-            case 'person_tv_credits' :             
-                self.__insert_1_serie_actor(data, 'listeSerieCredit')
+            case 'person_tv_credits' :
+                with Benchmark('Insert relation tv series_actors'):             
+                    self.__insert_1_serie_actor(data, 'listeSerieCredit')
 
             case 'production_company' :
-                self.__insert_1_company(data, 'listeProdCompany')
+                with Benchmark('Insert production company'):
+                    self.__insert_1_company(data, 'listeProdCompany')
 
     def convert_str_to_date(self, release_date : datetime) -> datetime:
         try:
