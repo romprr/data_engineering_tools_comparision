@@ -41,13 +41,49 @@ Avant de commencer, assurez-vous d'avoir :
 1. Accédez à [Google Cloud Console](https://console.cloud.google.com/).
 2. Créez un nouveau projet ou sélectionnez un projet existant.
 
-#### Étape 2 : Activer les APIs
-Dans Google Cloud Console, activez les API suivantes :
-- **BigQuery API**
-- **Cloud Storage API**
+#### Étape 2 : Téléverser sur Google Cloud Storage
 
-Vous pouvez les activer via la ligne de commande :
-```bash
-gcloud services enable bigquery.googleapis.com
-gcloud services enable storage.googleapis.com
+Afin de gagner du temps d'exécution, nous utilisons Google Cloud Storage. Il faut d'abord créer un bucket:
+
+Étapes pour créer un bucket :
+- Accédez à la [Google Cloud Console](https://console.cloud.google.com/storage).
+- Cliquez sur Créer un bucket.
+- Donnez un nom unique à votre 
+bucket (il doit être globalement unique).
+- Choisissez une région de stockage (par exemple europe-west3).
+- Sélectionnez les options de contrôle de l'accès et de la gestion du cycle de vie si nécessaire (vous pouvez commencer avec les options par défaut).
+- Cliquez sur Créer.
+
+#### Étape 3 : Authentification (facultatif)
+
+Cette étape est nécessaire seulement si vous voulez importer des données de façon automatisé ou par ligne de commande.
+
+Installez [Google Cloud CLI](https://cloud.google.com/sdk/docs/install?hl=fr) et assurez-vous que vous êtes connecté avec les bonnes autorisations :
+
 ```
+gcloud auth login
+gcloud auth application-default login
+```
+
+##### Compte de service
+Vous devrez également configurer un compte de service pour BigQuery si vous exécutez des scripts automatisés :
+
+- Allez dans IAM & Admin > Comptes de service sur Google Cloud Console.
+- Créez un compte de service avec le rôle BigQuery Admin et Storage Admin.
+- Téléchargez la clé JSON du compte de service.
+- Exportez cette clé pour l'utiliser dans vos scripts :
+
+
+### Etape 4 : Créer un Dataset et une Table dans BigQuery
+Vous pouvez créer un dataset et une table dans BigQuery via l'interface Google Cloud ou en utilisant la commande suivante :
+```
+# Créer un dataset
+bq mk --dataset your_project:your_dataset
+
+# Créer une table
+bq mk --table your_project:your_dataset.your_table
+```
+
+Une fois le bucket crée, vous pouvez importer les fichiers au format CSV obtenu par le scrapper API dans le fichier [data](/data).
+
+Ceci est aussi possible en ligne de commande ou via [ici](/bigquery/save_gsc.py) mais vous devez activer les APIs
