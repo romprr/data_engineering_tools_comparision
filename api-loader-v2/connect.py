@@ -26,44 +26,32 @@ class Clickhouse_db:
     def load_corpus(self, data : dict, type_file : str):
         match type_file:
             case 'movie' :
-                with Benchmark('Insert movies'):
-                    self.__insert_movies(data, 'listeFilms')
-                with Benchmark('Insert relation movie-genre'):
-                    self.__movie_genre(data, 'movies_genres')
-                with Benchmark('Insert relation movie-company'):
-                    self.__movie_company(data, 'movie_company')
+                self.__insert_movies(data, 'listeFilms')
+                self.__movie_genre(data, 'movies_genres')
+                self.__movie_company(data, 'movie_company')
             
             case 'tv_series' :
-                with Benchmark('Insert tv series'):
-                    self.__insert_series(data, 'listeSeries')
-                with Benchmark('Insert relation serie-genre'):
-                    self.__serie_genre(data, 'series_genres')
-                with Benchmark('Insert relation serie-company'):
-                    self.__serie_company(data, 'serie_company')
+                self.__insert_series(data, 'listeSeries')
+                self.__serie_genre(data, 'series_genres')
+                self.__serie_company(data, 'serie_company')
         
             case 'movie_genres' :
-                with Benchmark('Insert movie genre'):
-                    self.__insert_1_movie_type(data, 'listeGenresFilm')
+                self.__insert_1_movie_type(data, 'listeGenresFilm')
             
             case 'tv_genres' :
-                with Benchmark('insert tv serie genre'):
-                    self.__insert_1_serie_type(data, 'listeGenresSerie')
+                self.__insert_1_serie_type(data, 'listeGenresSerie')
             
             case 'person' :
-                with Benchmark('insert actors'):
-                    self.__insert_1_acteur(data, 'listeActeur')
+                self.__insert_1_acteur(data, 'listeActeur')
 
-            case 'person_movie_credits' :
-                with Benchmark('Insert relation movie_actors'):    
-                    self.__insert_1_movie_actor(data, 'listeFilmCredit')
+            case 'person_movie_credits' :    
+                self.__insert_1_movie_actor(data, 'listeFilmCredit')
 
             case 'person_tv_credits' :
-                with Benchmark('Insert relation tv series_actors'):             
-                    self.__insert_1_serie_actor(data, 'listeSerieCredit')
+                self.__insert_1_serie_actor(data, 'listeSerieCredit')
 
             case 'production_company' :
-                with Benchmark('Insert production company'):
-                    self.__insert_1_company(data, 'listeProdCompany')
+                self.__insert_1_company(data, 'listeProdCompany')
 
     def convert_str_to_date(self, release_date : datetime) -> datetime:
         try:
@@ -87,37 +75,43 @@ class Clickhouse_db:
                 float(movies[movie_id]['vote_average']),
                 int(movies[movie_id]['vote_count'])] 
                 for movie_id in movies.keys()]
-        self.client.insert(table, data, column_names=['movie_id', 'title', 'budget', 'original_language', 'original_title', 'popularity', 'release_date', 'revenue', 'runtime', 'status', 'vote_average', 'vote_count'], database='Movies')
+        with Benchmark('Insertion Films'):
+            self.client.insert(table, data, column_names=['movie_id', 'title', 'budget', 'original_language', 'original_title', 'popularity', 'release_date', 'revenue', 'runtime', 'status', 'vote_average', 'vote_count'], database='Movies')
         print('--------------- Films insérés ---------------')
 
     def __movie_genre(self, movieGenre : dict, table : str):
         data = []
         data += [[movie_id, genre['id']] for movie_id in movieGenre.keys() if movieGenre[movie_id]['genres'] for genre in movieGenre[movie_id]['genres']]
-        self.client.insert(table, data, ['movie_id', 'genre_id'], database='Movies')
+        with Benchmark('Insert relation movie-genre'):
+            self.client.insert(table, data, ['movie_id', 'genre_id'], database='Movies')
         print('--------------- Relation films-genres insérés ---------------')
 
     def __movie_company(self, movieCompany : dict, table : str):
         data = [] 
         data += [[movie_id, prod['id']] for movie_id in movieCompany.keys() if movieCompany[movie_id]['production_companies'] for prod in movieCompany[movie_id]['production_companies']]
-        self.client.insert(table, data, ['movie_id', 'company_id'], database='Movies')
+        with Benchmark('Insert relation movie-company'):
+            self.client.insert(table, data, ['movie_id', 'company_id'], database='Movies')
         print('--------------- Relation films-company insérés ---------------')
 
     def __insert_1_movie_type(self, filmGenre : str, table : str):
         data = []
         data = [[film_genre_id, filmGenre[film_genre_id]] for film_genre_id in filmGenre.keys()]
-        self.client.insert(table, data, ['id', 'name'], database='Movies')
+        with Benchmark('Insert movie genre'):
+            self.client.insert(table, data, ['id', 'name'], database='Movies')
         print('--------------- Genres films insérés ---------------')
 
     def __serie_genre(self, serieGenre : str, table : str):
         data = []
         data += [[serie_id, genre['id']] for serie_id in serieGenre.keys() if serieGenre[serie_id]['genres'] for genre in serieGenre[serie_id]['genres']]
-        self.client.insert(table, data, ['serie_id', 'genre_id'], database='Movies')
+        with Benchmark('Insert relation serie-genre'):
+            self.client.insert(table, data, ['serie_id', 'genre_id'], database='Movies')
         print('--------------- Relation serie-genres insérés ---------------')
 
     def __serie_company(self, serieCompany : str, table : str):
         data = []
         data = [[serie_id, company['id']] for serie_id in serieCompany.keys() if serieCompany[serie_id]['genres'] for company in serieCompany[serie_id]['genres']]
-        self.client.insert(table, data, ['serie_id', 'company_id'], database='Movies')
+        with Benchmark('Insert relation serie-company'):
+            self.client.insert(table, data, ['serie_id', 'company_id'], database='Movies')
         print('--------------- Relation serie-company insérés ---------------')
 
     def __insert_series(self, series : dict, table : str):
@@ -137,7 +131,8 @@ class Clickhouse_db:
                 series[serie_id]['vote_average'],
                 series[serie_id]['vote_count']
                 ] for serie_id in series.keys()]
-        self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'next_episode_to_air', 'number_of_episode', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
+        with Benchmark('Insert tv series'):        
+            self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'next_episode_to_air', 'number_of_episode', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
         print('--------------- Séries insérés ---------------')
 
     def __getNameCreatedBy(self, createdBy : dict):
@@ -147,7 +142,8 @@ class Clickhouse_db:
     def __insert_1_serie_type(self, serieGenre : str, table : str):
         data = []
         data += [[serie_genre_id, serieGenre[serie_genre_id]] for serie_genre_id in serieGenre.keys()]
-        self.client.insert(table, data, ['id', 'name'], database='Movies')
+        with Benchmark('insert tv serie genre'):
+            self.client.insert(table, data, ['id', 'name'], database='Movies')
         print('--------------- Genres séries insérés ---------------')
 
     def __insert_1_movie_actor(self, movieActor : dict, table : str):
@@ -157,7 +153,8 @@ class Clickhouse_db:
             actor['id'],
             None if not actor['character'] else actor['character']
             ] for actor_id in movieActor.keys() for actor in movieActor[actor_id]]
-        self.client.insert(table, data, ['actor_id', 'movie_id', 'character'], database='Movies')
+        with Benchmark('Insert relation movie_actors'):    
+            self.client.insert(table, data, ['actor_id', 'movie_id', 'character'], database='Movies')
         print('--------------- Relation movie-acteur insérés ---------------')
 
     def __insert_1_acteur(self, acteur : dict, table : str):
@@ -171,7 +168,8 @@ class Clickhouse_db:
             acteur[acteur_id]['known_for_department'], 
             acteur[acteur_id]['place_of_birth']
             ] for acteur_id in acteur.keys()]
-        self.client.insert(table, data, ['actor_id', 'name', 'birthday', 'deathday', 'gender', 'known_for_department', 'place_of_birth'], database='Movies')
+        with Benchmark('insert actors'):
+            self.client.insert(table, data, ['actor_id', 'name', 'birthday', 'deathday', 'gender', 'known_for_department', 'place_of_birth'], database='Movies')
         print('--------------- Acteurs insérés ---------------')
 
     def __insert_1_serie_actor(self, serieActor : dict, table : str):
@@ -180,7 +178,8 @@ class Clickhouse_db:
             actor['id'], 
             None if not actor['character'] else actor['character']  
             ] for actor_id in serieActor.keys() for actor in serieActor[actor_id]]
-        self.client.insert(table, data, ['actor_id', 'serie_id', 'character'], database='Movies')
+        with Benchmark('Insert relation tv series_actors'):             
+            self.client.insert(table, data, ['actor_id', 'serie_id', 'character'], database='Movies')
         print('--------------- Relation série-acteur insérés ---------------')
 
     def __insert_1_company(self, companies : dict, table : str):
@@ -192,7 +191,8 @@ class Clickhouse_db:
             companies[company_id]['headquarters'], 
             companies[company_id]['origin_country']
             ] for company_id in companies.keys()]
-        self.client.insert(table, data, ['id', 'name', 'description', 'headquarters', 'origin_country'], database='Movies')
+        with Benchmark('Insert production company'):
+            self.client.insert(table, data, ['id', 'name', 'description', 'headquarters', 'origin_country'], database='Movies')
         print('--------------- Prod company insérés ---------------')
         
     
