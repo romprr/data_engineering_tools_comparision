@@ -106,3 +106,11 @@ class Credentials() :
             Credentials.add_iteration_error(error_code)
         else :
             Credentials.save_one_error(error_code)
+    
+    def save_file_number(file_name : str) :
+        load_dotenv(override=True)
+        KEY = f'{file_name.upper()}_FILE_NB'
+        if os.getenv(f'{file_name.upper()}_FILE_NB') != None :
+            set_key('.env', KEY, str(int(Credentials.get_env_value(KEY)) + 1))
+        else :
+            set_key('.env', KEY, str(0))
