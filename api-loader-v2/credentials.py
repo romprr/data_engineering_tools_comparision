@@ -114,3 +114,4 @@ class Credentials() :
             set_key('.env', KEY, str(int(Credentials.get_env_value(KEY)) + 1))
         else :
             set_key('.env', KEY, str(0))
+        return Credentials.get_env_value(KEY)

@@ -37,7 +37,7 @@ class AsyncLoader():
             save_to_file (str, optional) : The file to save the data, if None save_to_file = type_file
             max_req_rate (int, optional): Maximum of requests loaded every seconds. Defaults to 50.
         """
-        file_number = 0
+        file_number = Credentials.save_file_number(type_file)
         number_saved = 0
         
         
@@ -96,7 +96,7 @@ class AsyncLoader():
                 number_saved += x
                 # Upgrade the number in the file name
                 if number_saved >= nb_oc_per_file :
-                    file_number += 1
+                    file_number = Credentials.save_file_number(type_file)
                     number_saved = 0
                     if not os.path.isfile(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json')) :
                         with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file :
@@ -159,7 +159,7 @@ class AsyncLoader():
             max_req_rate (int, optional): Maximum number of requests in one second. Defaults to 50.
         """
         number_save = 0
-        file_number = 0
+        file_number = Credentials.save_file_number(f'casting_{to_save}')
         
         if to_save == None :
             to_save = type_url
@@ -236,7 +236,7 @@ class AsyncLoader():
                 
                 number_save += x
                 if number_save >= nb_oc_per_file :
-                    file_number += 1
+                    file_number = Credentials.save_file_number(f'casting_{to_save}')
                     number_save = 0
                     if not os.path.isfile(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json')) :
                         with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'w', encoding='utf8') as file :
