@@ -63,52 +63,40 @@ class AsyncLoader():
             
             if len(id_data) - i+1 < x :
                 group_url = id_data.copy()
-                for ind in range(len(group_url)) :
-                    if ind > 0 and i % max_req_rate == 0 :
-                        await asyncio.sleep(1)
-                        tasks.append(self.api)
-                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data))
-                    else :
-                        tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data))
+                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
+                await asyncio.sleep(1)
                 # tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
-                
                 results = await asyncio.gather(*tasks)
-                
-                self.fusio_dict(data, results)
-                with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file:
-                    file.write(json.dumps(data, indent=4))     
-                
-                with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
-                    file.write(json.dumps(id_data, indent=4))     
-                              
-                break
+
             else :
                 group_url = id_data[0:x]
                 tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
                 await asyncio.sleep(1)
                 results = await asyncio.gather(*tasks)
                 
-                
-                self.fusio_dict(data, results)
+            self.fusio_dict(data, results)
 
-                with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file:
-                    file.write(json.dumps(data, indent=4))
-                number_saved += x
-                # Upgrade the number in the file name
-                if number_saved >= nb_oc_per_file :
-                    file_number = Credentials.save_file_number(type_file)
-                    number_saved = 0
-                    if not os.path.isfile(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json')) :
-                        with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file :
-                            file.write(json.dumps({}, indent=4))
-                if asks_user_to_stop :
-                    entry = int(input(f'{abs(x)} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]'))
-                    if entry == 0 :
-                        with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
-                            file.write(json.dumps(id_data, indent=4))
-                        return
-                with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
-                    file.write(json.dumps(id_data, indent=4))
+            with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file:
+                file.write(json.dumps(data, indent=4))
+            number_saved += x
+            # Upgrade the number in the file name
+            if number_saved >= nb_oc_per_file :
+                file_number = Credentials.save_file_number(type_file)
+                number_saved = 0
+                if not os.path.isfile(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json')) :
+                    with open(os.path.join(Credentials.get_data(), f'{save_to_file}{file_number}.json'), 'w', encoding='utf8') as file :
+                        file.write(json.dumps({}, indent=4))
+            if asks_user_to_stop :
+                entry = int(input(f'{abs(x)} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]'))
+                if entry == 0 :
+                    with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
+                        file.write(json.dumps(id_data, indent=4))
+                    return
+            with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
+                file.write(json.dumps(id_data, indent=4))
+            
+            if len(id_data) == 0 :
+                break
                 
     
     def load_all(self, type_url: str, type_file: str, x: int= 50, max_req_rate : int =50, ask_user_to_stop : bool = True, nb_oc_per_file: int = 200000):
