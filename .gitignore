@@ -5,3 +5,5 @@
 /data
 /api-scrapper/__pycache__
 /api-loader-v2/__pycache__
+/api-loader-v2/data/
+/api-loader-v2/logs/
