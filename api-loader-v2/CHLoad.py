@@ -18,7 +18,10 @@ if __name__ == '__main__':
 
     db = Clickhouse_db(regenerate=True)
 
+    load = False
+
     for fichier in fichiers_json:
         with open(f".\data\{fichier}", 'r') as f:
             data = json.load(f)
-        db.load_corpus(data=data, type_file=fichier.split('.')[0])
+        if load:
+            db.load_corpus(data=data, type_file=fichier.split('.')[0])

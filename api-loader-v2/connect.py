@@ -7,7 +7,7 @@ class Clickhouse_db:
 
     def __init__(self, regenerate : bool) -> None:
 
-        load_dotenv()
+        load_dotenv(override=True)
         self.client = clickhouse_connect.get_client(
         host=os.getenv('CLICKHOUSE_HOSTNAME'), 
         port=8123, 
