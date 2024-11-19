@@ -41,6 +41,7 @@ class AsyncLoader():
         number_saved = 0
         
         
+        
         if save_to_file == None :
             save_to_file = type_file
         
@@ -64,14 +65,12 @@ class AsyncLoader():
             if len(id_data) - i+1 < x :
                 group_url = id_data.copy()
                 tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
-                await asyncio.sleep(1)
                 # tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
                 results = await asyncio.gather(*tasks)
 
             else :
                 group_url = id_data[0:x]
                 tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{id_data.pop(0)}?language=en-US', semaphore, data) for url in group_url]
-                await asyncio.sleep(1)
                 results = await asyncio.gather(*tasks)
                 
             self.fusio_dict(data, results)
@@ -94,6 +93,7 @@ class AsyncLoader():
                     return
             with open(os.path.join(Credentials.get_data(), f'{type_file}_clean_ids.json'), 'w', encoding='utf8') as file:
                 file.write(json.dumps(id_data, indent=4))
+            await asyncio.sleep(1)
             
             if len(id_data) == 0 :
                 break
