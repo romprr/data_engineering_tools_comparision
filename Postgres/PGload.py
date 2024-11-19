@@ -1,3 +1,4 @@
+import sys
 from load import load_corpus
 from memory_profiler import profile
 import json
@@ -6,6 +7,9 @@ import os
 import time
 from dotenv import dotenv_values
 import psycopg2
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'benchmark')))
+from Benchmark import Benchmark
+
 
 # Chemin du répertoire à explorer
 chemin = './data'
@@ -30,14 +34,10 @@ cursor = conn.cursor()
 
 def loadPG():
     for fichier in fichiers_json:
-        with open(f"./data/{fichier}", 'r') as f:
-            data = json.load(f)
-        print("Insertion des données du fichier : " + fichier)
-        start_time = time.time()
+        with Benchmark(f"insertion de {fichier}"):
+            with open(f"./data/{fichier}", 'r') as f:
+                data = json.load(f)
         load_corpus(data,fichier.split('.')[0])
-        end_time = time.time()
-        execution_time = end_time - start_time
-        print(f"Temps d'exécution de la fonction : {execution_time} secondes pour {fichier}")  
 loadPG()        
 
 cursor.close()
