@@ -17,18 +17,15 @@ services:
       - SYS_PTRACE
 
   postgres:
-    image: postgres
+    image: postgres:latest
     restart: always
     user: postgres
+    environment:
+      - POSTGRES_DB=${POSTEGRES_DB}
+      - POSTGRES_PASSWORD=${PSTGRS_PASSWORD}
+      - POSTGRES_USER=${POSTEGRES_USER}
     volumes:
       - postgres-data:/var/lib/postgresql/data
-    expose:
-      - 5432
-    healthcheck:
-      test: [ "CMD", "pg_isready" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
 volumes:
   clickhouse:

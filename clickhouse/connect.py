@@ -2,7 +2,7 @@ import clickhouse_connect
 from dotenv import load_dotenv
 from datetime import datetime
 import os
-from Benchmark import Benchmark
+from benchmark.Benchmark import Benchmark
 class Clickhouse_db:
 
     def __init__(self, regenerate : bool) -> None:
