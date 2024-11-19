@@ -9,3 +9,4 @@
 /api-loader-v2/logs/
 /api-loader-v2/clickhouse/
 /api-loader-v2/clickhouse-server/
+/Postgres/__pycache__/
