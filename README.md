@@ -24,7 +24,7 @@
     ```
     pip install -r requirements.txt
     ```
-- Charger le project avec
+- Charger le project avec la commande
     ```
     python api-loader-v2/main.py
     ```

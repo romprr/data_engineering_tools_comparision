@@ -125,19 +125,114 @@ class AsyncLoader():
         url = f'https://api.themoviedb.org/3/genre/{type_url}/list'
         data = {}
         
-        tasks = [self.api.fetch_and_save(url, semaphore , data, True)]
+        tasks = [self.api.fetch_and_save(url, semaphore , data, isGenre=True)]
         
-        await asyncio.gather(*tasks)
+        results = await asyncio.gather(*tasks)
 
         with open(os.path.join(Credentials.get_data(), f'{type_url}_genres.json'), 'w', encoding='utf8') as file:
-            file.write(json.dumps(data, indent=4))
+            file.write(json.dumps(results, indent=4))
     
     def loadAllGenres(self, max_req_rate: int =50) :
         for type_url in [self.series, self.movie] :
             asyncio.run(self.loadGenres(type_url, max_req_rate))
     
+    def init_credits_ids(self, type_url : str) :
+        files_to_loop = Credentials.find_files_with_regex(type_url)
+
+        
+        id_file_path = os.path.join(Credentials.get_data(), str.upper(f'tmp_ids_{type_url}')+'.json')
+        # Init a temporary id file with all ids of targeted type (movie or series) if it does not already exists
+        if os.path.isfile(id_file_path) :
+            with open(id_file_path, 'r') as file :
+                ids = json.loads(file.read())
+        else :
+            # loop through all files and build
+            ids = []
+            for type_file in files_to_loop :
+                with open(type_file, 'r') as file :
+                    loaded = json.loads(file.read())
+                    ids.extend(list(loaded.keys()))
+            
+            # Save all the ids to loop through
+            with open(id_file_path, 'w', encoding='utf8') as file :
+                file.write(json.dumps(ids))
+        return ids
     
-    async def loadXCastingCredits(self, type_url: str, to_save : str = None, x: int = 50, max_req_rate: int = 50, askuser_to_stop : bool = True, nb_oc_per_file : int = 50000) :
+    def get_credit_ids_path(self, type_url : str) :
+        return os.path.join(Credentials.get_data(), str.upper(f'tmp_ids_{type_url}')+'.json')
+    
+    async def loadXCastingCreditsV2PROMAX(self, type_url : str, x : int = 50, max_req_rate: int = 50, ask_user_to_stop : bool = True, nb_oc_per_file : int = 50_000) :
+        """Loads all the castings where X actors appeared
+
+        Args:
+            type_url (str): Type of casting (movie or series from AsyncLoader)
+            to_save (str, optional) : Name of the file to save the data, if None to_save = type_url
+            x (int, optional): Number of peoples loaded
+            max_req_rate (int, optional): Maximum number of requests in one second. Defaults to 50_000.
+        """
+        
+        # Init the value of instances saved
+        number_saved = 0
+        
+        # Gets the last number of saved (to restart)
+        file_number = int(Credentials.save_file_number(f'casting_{type_url}'))
+        
+        # Init semaphore
+        semaphore = asyncio.Semaphore(max_req_rate)
+        
+        # gets all ids from tmp file 
+        ids = self.init_credits_ids(type_url)
+        iterations = len(ids)
+        
+        for i in range(0, iterations, x) :
+            # Create credits file
+            file_to_save = os.path.join(Credentials.get_data(), f'credits_{type_url}_{file_number}.json')
+            if not os.path.isfile(file_to_save) :
+                with open(file_to_save, 'w', encoding='utf8') as file :
+                    file.write(json.dumps({}, indent=4))
+            
+            with open(file_to_save, 'r', encoding='utf8') as file :
+                data = json.loads(file.read())
+            
+            if len(ids) - i+1 < x : 
+                group_url = ids.copy()
+                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{ids.pop(0)}/credits?language=en-US', semaphore, data) for url in group_url]
+                results = await asyncio.gather(*tasks)
+            else :
+                group_url = ids[0:x]
+                tasks = [self.api.fetch_and_save(f'https://api.themoviedb.org/3/{type_url}/{ids.pop(0)}/credits?language=en-US', semaphore, data) for url in group_url]
+                results = await asyncio.gather(*tasks)
+            
+            self.fusio_dict(data, results)
+            
+            with open(file_to_save, 'w', encoding='utf8') as file:
+                file.write(json.dumps(data, indent=4))
+            number_saved += x
+            
+            #  Upgrade the number in the file name env value
+            
+            if number_saved >= nb_oc_per_file :
+                file_number = int(Credentials.save_file_number(f'casting_{type_url}'))
+                number_saved = 0
+                if not os.path.isfile(file_to_save) :
+                    with open(file_to_save, 'w', encoding='utf8') as file :
+                        file.write(json.dumps({}, indent=4))
+
+            # Start ask if ask_user_to_stop is true
+            if ask_user_to_stop :
+                entry = int(input(f'{abs(x)} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]'))
+                if entry == 0 :
+                    with open(self.get_credit_ids_path(type_url), 'w', encoding='utf8') as file:
+                        file.write(json.dumps(ids, indent=4))
+                    return
+            with open(self.get_credit_ids_path(type_url), 'w', encoding='utf8') as file:
+                file.write(json.dumps(ids, indent=4))
+            await asyncio.sleep(1)
+
+            if len(ids) == 0 :
+                break
+  
+    async def loadXCastingCredits(self, type_url: str, x: int = 50, max_req_rate: int = 50, askuser_to_stop : bool = True, nb_oc_per_file : int = 50000) :
         """Loads all the castings where X actors appeared.
 
         Args:
@@ -147,10 +242,8 @@ class AsyncLoader():
             max_req_rate (int, optional): Maximum number of requests in one second. Defaults to 50.
         """
         number_save = 0
-        file_number = Credentials.save_file_number(f'casting_{to_save}')
-        
-        if to_save == None :
-            to_save = type_url
+        file_number = Credentials.save_file_number(f'casting_{type_url}')
+
             
         env_val = int(Credentials.get_env_value(f'{type_url}_credits')) if Credentials.get_env_value(f'{type_url}_credits') != None else 0       
             
@@ -161,8 +254,8 @@ class AsyncLoader():
         
         for i in range(0, iterations, x) :     
             
-            if not os.path.isfile(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json')) :
-                with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'w', encoding='utf8') as file :
+            if not os.path.isfile(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json')) :
+                with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json'), 'w', encoding='utf8') as file :
                     file.write(json.dumps({}, indent=4))
                     
             if iterations - i+1 < x :
@@ -180,14 +273,14 @@ class AsyncLoader():
                         tasks.append(self.api.fetch_and_save(f'https://api.themoviedb.org/3/person/{person_id}/{type_url}_credits', semaphore, isCredits=True, personCreditId=person_id))
                         
                 
-                with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'r', encoding='utf8') as file:
+                with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json'), 'r', encoding='utf8') as file:
                     data = json.loads(file.read())
                     
                 results = await asyncio.gather(*tasks)
                 
                 self.fusio_dict(data, results)
             
-                with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'w', encoding='utf8') as file:
+                with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json'), 'w', encoding='utf8') as file:
                     file.write(json.dumps(data, indent=4))
                 
                 # Enregistrement du dernier index enregesitré
@@ -210,13 +303,13 @@ class AsyncLoader():
                 
                 results = await asyncio.gather(*tasks)
                 
-                with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'r', encoding='utf8') as file:
+                with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json'), 'r', encoding='utf8') as file:
                     data = json.loads(file.read())
                     
                 
                 self.fusio_dict(data, results)
             
-                with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'w', encoding='utf8') as file:
+                with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json'), 'w', encoding='utf8') as file:
                     file.write(json.dumps(data, indent=4))
                 
                 # Enregistrement du dernier index enregesitré
@@ -224,10 +317,10 @@ class AsyncLoader():
                 
                 number_save += x
                 if number_save >= nb_oc_per_file :
-                    file_number = Credentials.save_file_number(f'casting_{to_save}')
+                    file_number = Credentials.save_file_number(f'casting_{type_url}')
                     number_save = 0
-                    if not os.path.isfile(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json')) :
-                        with open(os.path.join(Credentials.get_data(), f'person_{to_save}_credits{file_number}.json'), 'w', encoding='utf8') as file :
+                    if not os.path.isfile(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json')) :
+                        with open(os.path.join(Credentials.get_data(), f'person_{type_url}_credits{file_number}.json'), 'w', encoding='utf8') as file :
                             file.write(json.dumps({}, indent=4))
             env_val = int(Credentials.get_env_value(f'{type_url}_credits')) if Credentials.get_env_value(f'{type_url}_credits') != None else 0
             
@@ -249,5 +342,5 @@ class AsyncLoader():
             ask_user_to_stop (bool, optional): Every x credits loaded will ask the user to continue. Defaults to True.
             nb_oc_per_file (int, optional) : Number of occurences saved in one file, after number is saved a new file is created.
         """
-        asyncio.run(self.loadXCastingCredits(type_url, x=x, max_req_rate=max_req_rate, askuser_to_stop=ask_user_to_stop, nb_oc_per_file=nb_oc_per_file))
+        asyncio.run(self.loadXCastingCreditsV2PROMAX(type_url, x=x, max_req_rate=max_req_rate, ask_user_to_stop=ask_user_to_stop, nb_oc_per_file=nb_oc_per_file))
     

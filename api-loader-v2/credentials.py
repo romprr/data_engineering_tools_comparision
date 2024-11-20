@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from dotenv import load_dotenv, set_key
 
 class Credentials() :
@@ -115,3 +117,16 @@ class Credentials() :
         else :
             set_key('.env', KEY, str(0))
         return Credentials.get_env_value(KEY)
+
+    def find_files_with_regex(data_type : str) :
+        files = os.listdir(Credentials.get_data())
+        cleaned_files = []
+        
+        for one_file in files :
+            if re.match(rf'{data_type}\d+\.json', one_file) :
+                cleaned_files.append(os.path.join(Credentials.get_data(), one_file))
+        return cleaned_files
+    
+    def has_key(key_name : str) :
+        load_dotenv(override=True)
+        return os.getenv(key_name) != None

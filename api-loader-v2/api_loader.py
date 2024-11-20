@@ -42,7 +42,7 @@ class ApiLoader() :
                                 genre_dict = {}
                                 for genre in new_data['genres'] :
                                     genre_dict[str(genre.pop('id'))] = genre['name']
-                                    return genre_dict
+                                return genre_dict
                             elif isCredits :
                                 credit_dict = {}
                                 credit_dict[str(personCreditId)] = new_data['cast']
