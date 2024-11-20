@@ -1,5 +1,12 @@
 .env
 /.venv
+/env
 /download
 /data
 /api-scrapper/__pycache__
+/api-loader-v2/__pycache__
+/api-loader-v2/data/
+/api-loader-v2/logs/
+/api-loader-v2/clickhouse/
+/api-loader-v2/clickhouse-server/
+/Postgres/__pycache__/
