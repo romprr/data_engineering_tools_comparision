@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from dotenv import load_dotenv, set_key
 
 class Credentials() :
@@ -70,3 +72,61 @@ class Credentials() :
         """
         load_dotenv(override=True)
         return os.getenv('STARTED') == 'YES'
+    
+    def get_env_value(value_name : str) :
+        """Get a value by its key name
+
+        Args:
+            value_name (str): Name of the key
+
+        Returns:
+            str : The value stored in the .env file
+        """
+        load_dotenv(override=True)
+        return os.getenv(value_name.upper())
+    
+    def set_env_value(value_name : str, value) :
+        """Helps setting a value in the env file
+
+        Args:
+            value_name (str): The name of the key related to the value
+            value (any): The value, must be able to transform to str
+        """
+        load_dotenv(override=True)
+        set_key('.env', value_name.upper(), str(value))
+    
+    def save_one_error(error_code) :
+        load_dotenv(override=True)
+        set_key('.env', error_code, str(1))
+    
+    def add_iteration_error(error_code) :
+        load_dotenv(override=True)
+        set_key('.env', error_code, str(int(Credentials.get_env_value(error_code)) + 1))
+    
+    def env_error(error_code) :
+        if os.getenv(error_code) != None :
+            Credentials.add_iteration_error(error_code)
+        else :
+            Credentials.save_one_error(error_code)
+    
+    def save_file_number(file_name : str) :
+        load_dotenv(override=True)
+        KEY = f'{file_name.upper()}_FILE_NB'
+        if os.getenv(f'{file_name.upper()}_FILE_NB') != None :
+            set_key('.env', KEY, str(int(Credentials.get_env_value(KEY)) + 1))
+        else :
+            set_key('.env', KEY, str(0))
+        return Credentials.get_env_value(KEY)
+
+    def find_files_with_regex(data_type : str) :
+        files = os.listdir(Credentials.get_data())
+        cleaned_files = []
+        
+        for one_file in files :
+            if re.match(rf'{data_type}\d+\.json', one_file) :
+                cleaned_files.append(os.path.join(Credentials.get_data(), one_file))
+        return cleaned_files
+    
+    def has_key(key_name : str) :
+        load_dotenv(override=True)
+        return os.getenv(key_name) != None
