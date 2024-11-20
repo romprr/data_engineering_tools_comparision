@@ -8,7 +8,7 @@ import time
 from dotenv import dotenv_values
 import psycopg2
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'benchmark')))
-from Benchmark import Benchmark
+from Benchmark import Benchmark # type: ignore
 
 
 # Chemin du répertoire à explorer
