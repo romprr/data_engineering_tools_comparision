@@ -2,19 +2,15 @@ services:
   clickhouse-server:
     image: clickhouse/clickhouse-server:24.3.6
     container_name: clickhouse-server
-    ulimits:
-      nofile:
-        soft: 262144
-        hard: 262144
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
     volumes:
-      - ./clickhouse:/var/lib/clickhouse
+      - ./clickhouse-data:/var/lib/clickhouse
+      - ./clickhouse-s:/var/lib/clickhouse
       - ./clickhouse-server:/var/log/clickhouse-server
     network_mode: host
-    cap_add:
-      - SYS_NICE
-      - NET_ADMIN
-      - IPC_LOCK
-      - SYS_PTRACE
 
   postgres:
     image: postgres:latest
@@ -28,7 +24,7 @@ services:
       - postgres-data:/var/lib/postgresql/data
 
 volumes:
-  clickhouse:
+  clickhouse-s:
   clickhouse-server:
   postgres-data:
 # The commented out section below is an example of how to define a PostgreSQL
