@@ -4,8 +4,6 @@ import json
 import re
 import os
 import time
-from dotenv import dotenv_values
-import psycopg2
 
 # Chemin du répertoire à explorer
 chemin = './data'
@@ -15,18 +13,6 @@ regex = r'^.*\.json$'
 
 # Lister tous les fichiers du répertoire
 fichiers_json = [fichier for fichier in os.listdir(chemin) if re.match(regex, fichier)]
-
-config = dotenv_values(".env")
-
-db_params = {
-    'dbname': config['POSTGRES_DB'],
-    'user': config['POSTGRES_USER'],
-    'password': config['PSTGRS_PASSWORD'],
-    'host': config['POSTGRES_HOST'],
-    'port': config['POSTGRES_PORT']
-}
-conn = psycopg2.connect(**db_params)
-cursor = conn.cursor()
 
 def loadPG():
     for fichier in fichiers_json:
@@ -38,7 +24,4 @@ def loadPG():
         end_time = time.time()
         execution_time = end_time - start_time
         print(f"Temps d'exécution de la fonction : {execution_time} secondes pour {fichier}")  
-loadPG()        
-
-cursor.close()
-conn.close()
+loadPG()

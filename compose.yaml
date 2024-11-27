@@ -8,20 +8,22 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD}
     volumes:
       - ./clickhouse-data:/var/lib/clickhouse
-      - ./clickhouse-s:/var/lib/clickhouse
       - ./clickhouse-server:/var/log/clickhouse-server
     network_mode: host
 
   postgres:
     image: postgres:latest
     restart: always
-    user: postgres
+    container_name: postgres-db
     environment:
       - POSTGRES_DB=${POSTEGRES_DB}
-      - POSTGRES_PASSWORD=${PSTGRS_PASSWORD}
       - POSTGRES_USER=${POSTEGRES_USER}
+      - POSTGRES_PASSWORD=${PSTGRS_PASSWORD}
+    ports:
+      - '5432:5432'
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - ./Postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./postgres-data:/var/lib/postgresql/data
 
 volumes:
   clickhouse-s:
