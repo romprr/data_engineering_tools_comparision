@@ -153,7 +153,7 @@ def insert_series(series: dict, table: str):
     data += [[
         serie_id,
         series[serie_id]['name'],
-        series[serie_id]['created_by'] if series[serie_id]['created_by'] else None,
+        json.dumps(series[serie_id]['created_by']) if series[serie_id]['created_by'] else None,
         series[serie_id]['first_air_date'] if series[serie_id]['first_air_date'] else None,
         series[serie_id]['languages'],
         series[serie_id]['last_air_date'] if series[serie_id]['last_air_date'] else None,
@@ -174,7 +174,6 @@ def insert_series(series: dict, table: str):
         first_air_date,
         languages,
         last_air_date,
-        next_episode_to_air,
         number_of_episode,
         number_of_season,
         original_language,
