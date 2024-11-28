@@ -1,5 +1,5 @@
 SELECT
     id,
-    genre_name
+    name AS genre_name
 FROM
-    listegenreserie
+    listegenresserie

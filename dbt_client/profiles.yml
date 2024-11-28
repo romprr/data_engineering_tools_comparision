@@ -3,7 +3,7 @@ dbt_client:
   outputs:
     dev_clickhouse:
       type: clickhouse
-      schema: dbt
+      schema: Movies
       database: Movies
       host: localhost
       port: 8123
@@ -18,3 +18,11 @@ dbt_client:
       port: 5432
       user: but3
       password: test
+    
+    dev_bigquery:
+      type: bigquery
+      method: oauth
+      project: movies
+      dataset: movies
+      # maximum_bytes_billed: 1_000_000_000   -> a activer et modifier si limite de bits a ne pas dépasser
+      
