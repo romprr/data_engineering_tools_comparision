@@ -1,0 +1,20 @@
+dbt_client:
+  target: dev_postgres
+  outputs:
+    dev_clickhouse:
+      type: clickhouse
+      schema: dbt
+      database: Movies
+      host: localhost
+      port: 8123
+      user: default
+      password: ''
+    
+    dev_postgres:
+      type: postgres
+      schema: dbt
+      database: movies
+      host: localhost
+      port: 5432
+      user: but3
+      password: test
