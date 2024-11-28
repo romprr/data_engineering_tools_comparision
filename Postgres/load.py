@@ -153,7 +153,7 @@ def insert_series(series: dict, table: str):
     data += [[
         serie_id,
         series[serie_id]['name'],
-        json.dumps(series[serie_id]['created_by']) if series[serie_id]['created_by'] else None,
+        series[serie_id]['created_by'][0]['name'] if series[serie_id]['created_by'] else None,
         series[serie_id]['first_air_date'] if series[serie_id]['first_air_date'] else None,
         series[serie_id]['languages'],
         series[serie_id]['last_air_date'] if series[serie_id]['last_air_date'] else None,

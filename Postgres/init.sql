@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS listefilms (
 CREATE TABLE IF NOT EXISTS listeSeries(
                     id                    BIGINT,
                     name                  VARCHAR(255),
-                    created_by            JSONB,
+                    created_by            VARCHAR(255),
                     first_air_date        TIMESTAMP NULL,
                     languages             VARCHAR(255),
                     last_air_date         TIMESTAMP NULL,
