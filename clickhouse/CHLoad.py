@@ -18,7 +18,7 @@ if __name__ == '__main__':
 
     db = Clickhouse_db(regenerate=True)
 
-    load = True
+    load = False
 
     for fichier in fichiers_json:
         with open(f"./data/{fichier}", 'r') as f:
