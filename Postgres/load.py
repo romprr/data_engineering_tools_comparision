@@ -210,8 +210,8 @@ def insert_1_serie_type(genre_serie: dict, table: str):
 
 def insert_1_movie_actor(movieActor : dict, table: str):
     data = []   
-    data += [[actor_id, cast['id'], None if not cast['character'] else cast['character']
-    ] for actor_id in movieActor.keys() for actor in movieActor[actor_id] for cast in movieActor[actor_id]['cast']]
+    data += [[actors['id'], movie_id, None if not actors['character'] else actors['character']
+    ] for movie_id in movieActor.keys() for actors in movieActor[movie_id]['cast']]
 
     query = f"""
     INSERT INTO {table} (actor_id, movie_id, character)
@@ -258,8 +258,8 @@ def insert_1_acteur(acteur: dict, table: str):
 
 def insert_1_serie_actor(serieActor: dict, table: str):
     data = []
-    data += [[actor_id, cast['id'], None if not cast['character'] else cast['character']
-        ] for actor_id in serieActor.keys() for actor in serieActor[actor_id] for cast in serieActor[actor_id]['cast']]
+    data += [[actors['id'], serie_id, None if not actors['character'] else actors['character']
+        ] for serie_id in serieActor.keys() for actors in serieActor[serie_id]['cast']]
 
     query = f"""
     INSERT INTO {table} (actor_id, serie_id, character)
