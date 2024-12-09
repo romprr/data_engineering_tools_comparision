@@ -12,3 +12,4 @@
 /clickhouse-server/
 /*/__pycache__/
 /postgres-data/
+/venv

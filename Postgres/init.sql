@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS listefilms (
 CREATE TABLE IF NOT EXISTS listeSeries(
                     id                    BIGINT,
                     name                  VARCHAR(255),
-                    created_by            JSONB,
+                    created_by            VARCHAR(255),
                     first_air_date        TIMESTAMP NULL,
                     languages             VARCHAR(255),
                     last_air_date         TIMESTAMP NULL,
@@ -54,9 +54,9 @@ CREATE TABLE IF NOT EXISTS listeActeur (
 );
 CREATE TABLE IF NOT EXISTS listeProdCompany (
     id                    BIGINT,
-    name                  VARCHAR(255),
+    name                  TEXT,
     description           TEXT,
-    headquarters          VARCHAR(255),
+    headquarters          TEXT,
     origin_country        VARCHAR(255)
 );
 CREATE TABLE IF NOT EXISTS movie_company (
@@ -70,10 +70,10 @@ CREATE TABLE IF NOT EXISTS serie_company (
 CREATE TABLE IF NOT EXISTS listeFilmCredit (
     actor_id              BIGINT,
     movie_id              BIGINT,
-    character             VARCHAR(255)
+    character             TEXT
 );
 CREATE TABLE IF NOT EXISTS listeSerieCredit (
     actor_id              BIGINT,
     serie_id              BIGINT,
-    character             VARCHAR(255)
+    character             TEXT
 );

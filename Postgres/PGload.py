@@ -1,9 +1,13 @@
 from load import load_corpus
 from memory_profiler import profile
 import json
+import sys
 import re
 import os
 import time
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'benchmark')))
+from Benchmark import Benchmark # type: ignore
+
 
 # Chemin du répertoire à explorer
 chemin = './data'
@@ -19,9 +23,7 @@ def loadPG():
         with open(f"./data/{fichier}", 'r') as f:
             data = json.load(f)
         print("Insertion des données du fichier : " + fichier)
-        start_time = time.time()
-        load_corpus(data,fichier.split('.')[0])
-        end_time = time.time()
-        execution_time = end_time - start_time
-        print(f"Temps d'exécution de la fonction : {execution_time} secondes pour {fichier}")  
+        with Benchmark(f'insertion de {fichier}'):
+            load_corpus(data,fichier.split('.')[0])
+        print('-------------------------------------------')    
 loadPG()
