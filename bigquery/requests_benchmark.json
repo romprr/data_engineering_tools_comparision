@@ -1,31 +1,30 @@
 [
-    {
-      "query": "SELECT ROUND(AVG(runtime)) AS avg_runtime, COUNT(title) AS movie_count FROM `disco-skyline-436514-j2.TMDB.movies` WHERE release_date > '1980-01-01' AND vote_average > 5 AND budget > 1000000",
-      "description": "Cette requête calcule la moyenne des durées des films (runtime) en filtrant uniquement les films qui ont une note supérieure à 5, un budget supérieur à 1 million, et sont sortis après 1980."
-    },
-    {
-      "query": "SELECT belongs_to_collection.name AS collection_name, AVG(popularity) AS avg_popularity, COUNT(DISTINCT pro_countries.iso_3166_1) AS country_count FROM `disco-skyline-436514-j2.TMDB.movies` JOIN UNNEST(production_countries) AS pro_countries WHERE belongs_to_collection IS NOT NULL GROUP BY collection_name",
-      "description": "Cette requête extrait les films qui appartiennent à une collection, puis calcule la popularité moyenne de ces films et leur distribution en fonction du pays d'origine."
-    },
-    {
-      "query": "SELECT genre.name AS genre_name, production_countries.iso_3166_1 AS country_code, COUNT(title) AS movie_count FROM `disco-skyline-436514-j2.TMDB.movies` JOIN UNNEST(genres) AS genre, UNNEST(production_countries) AS production_countries WHERE vote_average > 0 GROUP BY genre_name, country_code ORDER BY movie_count DESC",
-      "description": "Cette requête récupère le nombre de films par genre et par pays de production, en s'assurant que le film a une note positive."
-    },
-    {
-      "query": "SELECT COUNT(CASE WHEN runtime IS NULL THEN 1 END) AS missing_runtime, COUNT(CASE WHEN budget = 0 THEN 1 END) AS missing_budget, COUNT(CASE WHEN revenue = 0 THEN 1 END) AS missing_revenue FROM `disco-skyline-436514-j2.TMDB.movies`",
-      "description": "Cette requête renvoie le nombre de films pour lesquels certaines données clés (ex. : runtime, budget, revenue) sont manquantes ou nulles, afin d’évaluer comment BigQuery gère les données manquantes."
-    },
-    {
-      "query": "SELECT title, popularity, runtime FROM `disco-skyline-436514-j2.TMDB.movies` WHERE LOWER(title) LIKE '%thief%'",
-      "description": "Cette requête extrait les films où le titre contient un mot-clé spécifique (par exemple, 'Thief'), et renvoie leur popularité et durée."
-    },
-    {
-      "query": "SELECT genre.name AS genre_name, COUNT(*) AS total_films FROM `disco-skyline-436514-j2.TMDB.movies` m JOIN UNNEST(genres) AS genre JOIN UNNEST(production_countries) AS country ON country.iso_3166_1 = 'US' WHERE release_date > '2000-01-01' AND genre.name IN ('Adventure', 'Family') GROUP BY genre_name ORDER BY total_films DESC",
-      "description": "La requête récupère le nombre total de films par genre (pour les genres 'Adventure' et 'Family') produits après l'année 2000 et dont l'un des pays de production est les États-Unis."
-    },
-    {
-      "query": "SELECT genre.name AS genre_name, COUNT(*) AS total_films FROM (SELECT * FROM `disco-skyline-436514-j2.TMDB.movies` WHERE release_date > '2000-01-01' AND EXISTS (SELECT 1 FROM UNNEST(production_countries) AS country WHERE country.iso_3166_1 = 'US')) m JOIN UNNEST(genres) AS genre WHERE genre.name IN ('Adventure', 'Family') GROUP BY genre_name ORDER BY total_films DESC",
-      "description": "Cette version de la requête filtre d'abord les films produits après 2000 et par les États-Unis, puis récupère le nombre total de films par genre ('Adventure' et 'Family')."
-    }
-  ]
-  
+  {
+    "query": "SELECT ROUND(AVG(runtime)) AS avg_runtime, COUNT(title) AS movie_count FROM `disco-skyline-436514-j2.TMDB.movie` WHERE release_date > '1980-01-01' AND vote_average > 5 AND budget > 1000000",
+    "description": "Cette requête calcule la moyenne des durées des films en filtrant les films par date de sortie après 1980, avec une note supérieure à 5 et un budget de plus de 1 million."
+  },
+  {
+    "query": "SELECT g.name AS genre_name, COUNT(m.id) AS movie_count FROM `disco-skyline-436514-j2.TMDB.movie` AS m, UNNEST(m.genres) AS g GROUP BY genre_name ORDER BY movie_count DESC",
+    "description": "Cette requête compte le nombre de films par genre."
+  },
+  {
+    "query": "SELECT c.name AS country_name, AVG(m.popularity) AS avg_popularity FROM `disco-skyline-436514-j2.TMDB.movie` AS m, UNNEST(m.production_countries) AS c GROUP BY country_name ORDER BY avg_popularity DESC",
+    "description": "Cette requête calcule la popularité moyenne des films par pays de production."
+  },
+  {
+    "query": "SELECT EXTRACT(YEAR FROM SAFE.PARSE_DATE('%Y-%m-%d', release_date)) AS year, COUNT(id) AS total_movies FROM `disco-skyline-436514-j2.TMDB.movie` WHERE SAFE.PARSE_DATE('%Y-%m-%d', release_date) IS NOT NULL GROUP BY year ORDER BY year DESC;",
+    "description": "Cette requête compte le nombre total de films par année de sortie."
+  },
+  {
+    "query": "SELECT name, popularity FROM `disco-skyline-436514-j2.TMDB.person` ORDER BY popularity DESC LIMIT 10",
+    "description": "Cette requête récupère les 10 acteurs ou personnalités les plus populaires."
+  },
+  {
+    "query": "SELECT AVG(number_of_episodes) AS avg_episodes FROM `disco-skyline-436514-j2.TMDB.tv_series`",
+    "description": "Cette requête calcule le nombre moyen d'épisodes par série TV."
+  },
+  {
+    "query": "SELECT name, popularity FROM `disco-skyline-436514-j2.TMDB.tv_series` WHERE in_production = TRUE ORDER BY popularity DESC LIMIT 10",
+    "description": "Cette requête liste les 10 séries TV les plus populaires qui sont encore en production."
+  }
+]
