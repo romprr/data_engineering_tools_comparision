@@ -161,7 +161,7 @@ class AsyncLoader():
     def get_credit_ids_path(self, type_url : str) :
         return os.path.join(Credentials.get_data(), str.upper(f'tmp_ids_{type_url}')+'.json')
     
-    async def loadXCastingCreditsV2PROMAX(self, type_url : str, x : int = 50, max_req_rate: int = 50, ask_user_to_stop : bool = True, nb_oc_per_file : int = 50_000) :
+    async def loadXCastingCreditsV2PROMAX(self, type_url : str, to_save:str = None, x : int = 50, max_req_rate: int = 50, ask_user_to_stop : bool = True, nb_oc_per_file : int = 50_000) :
         """Loads all the castings where X actors appeared
 
         Args:
@@ -174,19 +174,21 @@ class AsyncLoader():
         # Init the value of instances saved
         number_saved = 0
         
+        to_save = type_url if to_save == None else to_save
+        
         # Gets the last number of saved (to restart)
-        file_number = int(Credentials.save_file_number(f'casting_{type_url}'))
+        file_number = int(Credentials.save_file_number(f'casting_{to_save}'))
         
         # Init semaphore
         semaphore = asyncio.Semaphore(max_req_rate)
         
         # gets all ids from tmp file 
-        ids = self.init_credits_ids(type_url)
+        ids = self.init_credits_ids(to_save)
         iterations = len(ids)
         
         for i in range(0, iterations, x) :
             # Create credits file
-            file_to_save = os.path.join(Credentials.get_data(), f'credits_{type_url}_{file_number}.json')
+            file_to_save = os.path.join(Credentials.get_data(), f'credits_{to_save}_{file_number}.json')
             if not os.path.isfile(file_to_save) :
                 with open(file_to_save, 'w', encoding='utf8') as file :
                     file.write(json.dumps({}, indent=4))
@@ -212,7 +214,7 @@ class AsyncLoader():
             #  Upgrade the number in the file name env value
             
             if number_saved >= nb_oc_per_file :
-                file_number = int(Credentials.save_file_number(f'casting_{type_url}'))
+                file_number = int(Credentials.save_file_number(f'casting_{to_save}'))
                 number_saved = 0
                 if not os.path.isfile(file_to_save) :
                     with open(file_to_save, 'w', encoding='utf8') as file :
@@ -222,17 +224,17 @@ class AsyncLoader():
             if ask_user_to_stop :
                 entry = int(input(f'{abs(x)} {str.capitalize(type_url)} ont été ajoutés, voulez vous continuer ? [1/0]'))
                 if entry == 0 :
-                    with open(self.get_credit_ids_path(type_url), 'w', encoding='utf8') as file:
+                    with open(self.get_credit_ids_path(to_save), 'w', encoding='utf8') as file:
                         file.write(json.dumps(ids, indent=4))
                     return
-            with open(self.get_credit_ids_path(type_url), 'w', encoding='utf8') as file:
+            with open(self.get_credit_ids_path(to_save), 'w', encoding='utf8') as file:
                 file.write(json.dumps(ids, indent=4))
             await asyncio.sleep(1)
 
             if len(ids) == 0 :
                 break
   
-    async def loadXCastingCredits(self, type_url: str, x: int = 50, max_req_rate: int = 50, askuser_to_stop : bool = True, nb_oc_per_file : int = 50000) :
+    async def loadXCastingCredits(self, type_url: str, to_save: str = None, x: int = 50, max_req_rate: int = 50, askuser_to_stop : bool = True, nb_oc_per_file : int = 50000) :
         """Loads all the castings where X actors appeared.
 
         Args:
@@ -244,6 +246,7 @@ class AsyncLoader():
         number_save = 0
         file_number = Credentials.save_file_number(f'casting_{type_url}')
 
+        to_save = type_url if to_save == None else to_save
             
         env_val = int(Credentials.get_env_value(f'{type_url}_credits')) if Credentials.get_env_value(f'{type_url}_credits') != None else 0       
             
@@ -332,7 +335,7 @@ class AsyncLoader():
         
         
 
-    def loadAllCredits(self, type_url : str, x : int = 50, max_req_rate : int = 50, ask_user_to_stop : bool = True, nb_oc_per_file : int = 200000) :
+    def loadAllCredits(self, type_url : str, to_save : str = None, x : int = 50, max_req_rate : int = 50, ask_user_to_stop : bool = True, nb_oc_per_file : int = 200000) :
         """Loads all the credits for movies or credits
 
         Args:
@@ -342,5 +345,47 @@ class AsyncLoader():
             ask_user_to_stop (bool, optional): Every x credits loaded will ask the user to continue. Defaults to True.
             nb_oc_per_file (int, optional) : Number of occurences saved in one file, after number is saved a new file is created.
         """
-        asyncio.run(self.loadXCastingCreditsV2PROMAX(type_url, x=x, max_req_rate=max_req_rate, ask_user_to_stop=ask_user_to_stop, nb_oc_per_file=nb_oc_per_file))
+        asyncio.run(self.loadXCastingCreditsV2PROMAX(type_url, to_save=to_save, x=x, max_req_rate=max_req_rate, ask_user_to_stop=ask_user_to_stop, nb_oc_per_file=nb_oc_per_file))
     
+    
+    def merge_files(self, type_url : str) :
+        
+        files_to_loop = Credentials.find_files_with_regex(type_url)
+
+        
+        id_file_path = os.path.join(Credentials.get_data(), str.upper(f'FULL_{type_url}')+'.json')
+        # Init a temporary id file with all ids of targeted type (movie or series) if it does not already exists
+        if os.path.isfile(id_file_path) :
+            with open(id_file_path, 'r') as file :
+                ids = json.loads(file.read())
+        else :
+            # loop through all files and build
+            ids = {}
+            for type_file in files_to_loop :
+                with open(type_file, 'r') as file :
+                    loaded = json.loads(file.read())
+                    ids = ids | loaded
+            
+            # Save all the ids to loop through
+            with open(id_file_path, 'w', encoding='utf8') as file :
+                file.write(json.dumps(ids))
+        return ids
+
+    def merge_in_multiple_files(self, type_url : str) :
+        
+        files_to_loop = Credentials.find_files_with_regex(type_url)
+
+        for i in [1, 2] :
+            # loop through all files and build
+            id_file_path = os.path.join(Credentials.get_data(), str.upper(f'FULL_{type_url}{i}')+'.json')
+            ids = {}
+            liste = files_to_loop[0:len(files_to_loop)//2] if i == 1 else files_to_loop[len(files_to_loop)//2:]
+            for type_file in liste :
+                with open(type_file, 'r') as file :
+                    loaded = json.loads(file.read())
+                    ids = ids | loaded
+            
+            # Save all the ids to loop through
+            with open(id_file_path, 'w', encoding='utf8') as file :
+                file.write(json.dumps(ids))
+        return ids
