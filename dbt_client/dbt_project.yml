@@ -32,7 +32,11 @@ clean-targets:         # directories to be removed by `dbt clean`
 models:
   enabled: true
   dbt_client:
+    ch_tests :
+      +materialized: table
     ch:
       +materialized: table
     pg:
+      +materialized: table
+    pg_tests :
       +materialized: table
