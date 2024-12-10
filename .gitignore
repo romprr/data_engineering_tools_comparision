@@ -7,6 +7,8 @@
 /api-loader-v2/__pycache__
 /api-loader-v2/data/
 /api-loader-v2/logs/
+/api-loader-v2/clickhouse/
+/api-loader-v2/clickhouse-server/
 /clickhouse-s/
 /clickhouse-data/
 /clickhouse-server/
