@@ -49,3 +49,6 @@ EXPOSE 8000
 
 # Run the application.
 CMD ['python', ./CHLoad.py]
+
+RUN apt update
+RUN apt install nano

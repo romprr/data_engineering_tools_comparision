@@ -9,5 +9,9 @@
 /api-loader-v2/logs/
 /api-loader-v2/clickhouse/
 /api-loader-v2/clickhouse-server/
-/Postgres/__pycache__/
-/bigquery/__pycache__/
+/clickhouse-s/
+/clickhouse-data/
+/clickhouse-server/
+/*/__pycache__/
+/postgres-data/
+/venv

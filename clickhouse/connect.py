@@ -1,8 +1,12 @@
 import clickhouse_connect
 from dotenv import load_dotenv
 from datetime import datetime
+import sys
 import os
-from benchmark.Benchmark import Benchmark
+
+sys.path.append(os.path.abspath('benchmark'))
+
+from Benchmark import Benchmark
 class Clickhouse_db:
 
     def __init__(self, regenerate : bool) -> None:
@@ -46,6 +50,9 @@ class Clickhouse_db:
 
             case 'person_movie_credits' :    
                 self.__insert_1_movie_actor(data, 'listeFilmCredit')
+            
+            case 'person_movie_credits_2':
+                self.__insert_1_movie_actor(data, 'listeFilmCredit')
 
             case 'person_tv_credits' :
                 self.__insert_1_serie_actor(data, 'listeSerieCredit')
@@ -53,30 +60,24 @@ class Clickhouse_db:
             case 'production_company' :
                 self.__insert_1_company(data, 'listeProdCompany')
 
-    def convert_str_to_date(self, release_date : datetime) -> datetime:
-        try:
-            return datetime.strptime(release_date, '%Y-%m-%d').date()
-        except (ValueError, TypeError):
-            #print(f"Invalid date format for {release_date}, setting to None value.")
-            return None
 
     def __insert_movies(self, movies : dict, table : str):
         data = []
         data += [[movie_id, 
                 movies[movie_id]['title'], 
-                int(movies[movie_id]['budget']),
-                movies[movie_id]['original_language'],
-                movies[movie_id]['original_title'],
                 int(movies[movie_id]['popularity']),
-                self.convert_str_to_date(movies[movie_id]['release_date']),
+                str(movies[movie_id]['release_date']),
                 int(movies[movie_id]['revenue']),
                 int(movies[movie_id]['runtime']),
                 movies[movie_id]['status'],
                 float(movies[movie_id]['vote_average']),
-                int(movies[movie_id]['vote_count'])] 
+                int(movies[movie_id]['vote_count']),
+                int(movies[movie_id]['budget']),
+                str(movies[movie_id]['original_language']),
+                str(movies[movie_id]['original_title'])] 
                 for movie_id in movies.keys()]
         with Benchmark('Insertion Films'):
-            self.client.insert(table, data, column_names=['movie_id', 'title', 'budget', 'original_language', 'original_title', 'popularity', 'release_date', 'revenue', 'runtime', 'status', 'vote_average', 'vote_count'], database='Movies')
+            self.client.insert(table, data, column_names=['movie_id', 'title', 'popularity', 'release_date', 'revenue', 'runtime', 'status', 'vote_average', 'vote_count', 'budget', 'original_language', 'original_title', ], database='Movies')
         print('--------------- Films insérés ---------------')
 
     def __movie_genre(self, movieGenre : dict, table : str):
@@ -95,7 +96,9 @@ class Clickhouse_db:
 
     def __insert_1_movie_type(self, filmGenre : str, table : str):
         data = []
-        data = [[film_genre_id, filmGenre[film_genre_id]] for film_genre_id in filmGenre.keys()]
+        data += [
+        [movie_genre_id, movieGenre[movie_genre_id]]
+        for movieGenre in filmGenre for movie_genre_id in movieGenre.keys()]
         with Benchmark('Insert movie genre'):
             self.client.insert(table, data, ['id', 'name'], database='Movies')
         print('--------------- Genres films insérés ---------------')
@@ -119,11 +122,9 @@ class Clickhouse_db:
         data += [[serie_id, 
                 series[serie_id]['name'], 
                 self.__getNameCreatedBy(series[serie_id]['created_by']), 
-                self.convert_str_to_date(series[serie_id]['first_air_date']),
+                str(series[serie_id]['first_air_date']),
                 series[serie_id]['languages'],
-                self.convert_str_to_date(series[serie_id]['last_air_date']),
-                series[serie_id]['next_episode_to_air'],
-                series[serie_id]['number_of_episodes'],
+                str(series[serie_id]['last_air_date']),
                 series[serie_id]['number_of_seasons'],
                 series[serie_id]['original_language'],
                 series[serie_id]['original_name'],
@@ -132,7 +133,7 @@ class Clickhouse_db:
                 series[serie_id]['vote_count']
                 ] for serie_id in series.keys()]
         with Benchmark('Insert tv series'):        
-            self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'next_episode_to_air', 'number_of_episode', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
+            self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
         print('--------------- Séries insérés ---------------')
 
     def __getNameCreatedBy(self, createdBy : dict):
@@ -141,18 +142,16 @@ class Clickhouse_db:
 
     def __insert_1_serie_type(self, serieGenre : str, table : str):
         data = []
-        data += [[serie_genre_id, serieGenre[serie_genre_id]] for serie_genre_id in serieGenre.keys()]
+        data += [[serie_genre_id, serieGenre[serie_genre_id]]
+            for serieGenre in serieGenre for serie_genre_id in serieGenre.keys()]
         with Benchmark('insert tv serie genre'):
             self.client.insert(table, data, ['id', 'name'], database='Movies')
         print('--------------- Genres séries insérés ---------------')
 
     def __insert_1_movie_actor(self, movieActor : dict, table : str):
         data = []
-        data += [[
-            actor_id,
-            actor['id'],
-            None if not actor['character'] else actor['character']
-            ] for actor_id in movieActor.keys() for actor in movieActor[actor_id]]
+        data += [[actors['id'], movie_id, None if not actors['character'] else actors['character']
+    ] for movie_id in movieActor.keys() for actors in movieActor[movie_id]['cast']]
         with Benchmark('Insert relation movie_actors'):    
             self.client.insert(table, data, ['actor_id', 'movie_id', 'character'], database='Movies')
         print('--------------- Relation movie-acteur insérés ---------------')
@@ -162,8 +161,8 @@ class Clickhouse_db:
         data += [[
             acteur_id, 
             acteur[acteur_id]['name'], 
-            self.convert_str_to_date(acteur[acteur_id]['birthday']), 
-            self.convert_str_to_date(acteur[acteur_id]['deathday']), 
+            str(acteur[acteur_id]['birthday']), 
+            str(acteur[acteur_id]['deathday']), 
             acteur[acteur_id]['gender'], 
             acteur[acteur_id]['known_for_department'], 
             acteur[acteur_id]['place_of_birth']
@@ -173,11 +172,9 @@ class Clickhouse_db:
         print('--------------- Acteurs insérés ---------------')
 
     def __insert_1_serie_actor(self, serieActor : dict, table : str):
-        data = [[
-            actor_id, 
-            actor['id'], 
-            None if not actor['character'] else actor['character']  
-            ] for actor_id in serieActor.keys() for actor in serieActor[actor_id]]
+        data = []
+        data += [[actors['id'], serie_id, None if not actors['character'] else actors['character']
+    ] for serie_id in serieActor.keys() for actors in serieActor[serie_id]['cast']]
         with Benchmark('Insert relation tv series_actors'):             
             self.client.insert(table, data, ['actor_id', 'serie_id', 'character'], database='Movies')
         print('--------------- Relation série-acteur insérés ---------------')
@@ -197,7 +194,8 @@ class Clickhouse_db:
         
     
     def deleteDBTables(self):
-        self.client.query('USE Movies;')
+        self.client.query('CREATE DATABASE IF NOT EXISTS Movies;')
+        self.client.query('USE Movies')
         self.client.query('DROP TABLE IF EXISTS listeFilms;')
         self.client.query('DROP TABLE IF EXISTS listeGenresFilm;')
         self.client.query('DROP TABLE IF EXISTS movies_genres;')
@@ -218,91 +216,89 @@ class Clickhouse_db:
         
         # Création de la partie Films
         self.client.query("""CREATE TABLE IF NOT EXISTS listeFilms(
-                    movie_id              Int256,
+                    movie_id              Int64,
                     title                 String,
-                    budget                Int256,
+                    budget                Int64,
                     original_language     String,
                     original_title        String,
-                    popularity            Int256,
-                    release_date          Nullable(Date32),
-                    revenue               Int256,
-                    runtime               Int256,
+                    popularity            Int64,
+                    release_date          Nullable(String),
+                    revenue               Int64,
+                    runtime               Int64,
                     status                String,
                     vote_average          Float64,
-                    vote_count            Int256
+                    vote_count            Int64
                     )
                     ENGINE = MergeTree()
                     ORDER BY movie_id
                     PRIMARY KEY movie_id;
                     """)
         self.client.query("""CREATE TABLE IF NOT EXISTS listeGenresFilm(
-                        id    Int256,
+                        id    Int64,
                         name  String
                     )ENGINE = MergeTree()
                     ORDER BY id
                     PRIMARY KEY id;
                     """)
         self.client.query("""CREATE TABLE IF NOT EXISTS movies_genres(
-                        movie_id  Int256,
-                        genre_id  Int256
+                        movie_id  Int64,
+                        genre_id  Int64
                     )ENGINE = MergeTree()
                     ORDER BY (movie_id, genre_id)
                     PRIMARY KEY (movie_id, genre_id);""")
         
         # Création de la partie Série
         self.client.query("""CREATE TABLE IF NOT EXISTS listeSeries(
-                        id                    Int256,
+                        id                    Int64,
                         name                  String,
                         created_by            Array(Nullable(String)),
-                        first_air_date        Nullable(Date32),
+                        first_air_date        Nullable(String),
                         languages             Array(String),
-                        last_air_date         Nullable(Date32),
-                        next_episode_to_air   Nullable(String),
-                        number_of_episode     Int256,
-                        number_of_season      Int256,
+                        last_air_date         Nullable(String),
+                        number_of_season      Int64,
                         original_language     String,
                         original_name         String,
                         popularity            Float32,
                         vote_average          Float32,
-                        vote_count            Int256
+                        vote_count            Int64
                     ) ENGINE = MergeTree()
                     ORDER BY id
                     PRIMARY KEY id;""")
         self.client.query("""CREATE TABLE IF NOT EXISTS listeGenresSerie(
-                        id    Int256,
+                        id    Int64,
                         name  String
                     ) ENGINE = MergeTree()
                     ORDER BY id
                     PRIMARY KEY id;""")
         self.client.query("""CREATE TABLE IF NOT EXISTS series_genres(
-                        serie_id  Int256,
-                        genre_id  Int256
+                        serie_id  Int64,
+                        genre_id  Int64
                     ) ENGINE = MergeTree()
                     ORDER BY (serie_id, genre_id)
                     PRIMARY KEY (serie_id, genre_id);""")
         
         #Création de la liste d'Acteur
         self.client.query("""CREATE TABLE IF NOT EXISTS listeActeur(
-                        actor_id              Int256,
+                        actor_id              Int64,
                         name                  String,
-                        birthday              Nullable(Date32),
-                        deathday              Nullable(Date32),
-                        gender                Int256,
-                        known_for_department  String,
+                        birthday              Nullable(String),
+                        deathday              Nullable(String),
+                        gender                Int64,
+                        known_for_department  Nullable(String),
                         place_of_birth        Nullable(String)
                     ) ENGINE = MergeTree()
                     ORDER BY actor_id
                     PRIMARY KEY actor_id;""")
         self.client.query("""CREATE TABLE IF NOT EXISTS listeFilmCredit(
-                    actor_id     Int256,
-                    movie_id     Int256,
+                    actor_id     Int64,
+                    movie_id     Int64,
                     character    Nullable(String)
                     ) ENGINE = MergeTree()
                     ORDER BY (actor_id, movie_id)
                     PRIMARY KEY (actor_id, movie_id)""")
         self.client.query("""CREATE TABLE IF NOT EXISTS listeSerieCredit(
-                    actor_id     Int256,
-                    serie_id     Int256,
+                    actor_id     Int64,
+                    serie_id     Int64,
                     character    Nullable(String)
                     ) ENGINE = MergeTree()
                     ORDER BY (actor_id, serie_id)
@@ -310,7 +306,7 @@ class Clickhouse_db:
         
         #Création de la partie boite de prod
         self.client.query("""CREATE TABLE IF NOT EXISTS listeProdCompany(
-                        id                    Int256,
+                        id                    Int64,
                         name                  String,
                         description           Nullable(String),
                         headquarters          String,
@@ -319,18 +315,17 @@ class Clickhouse_db:
                     ORDER BY id
                     PRIMARY KEY id;""")
         self.client.query("""CREATE TABLE IF NOT EXISTS movie_company(
-                    movie_id       Int256,
-                    company_id     Int256
+                    movie_id       Int64,
+                    company_id     Int64
                     ) ENGINE = MergeTree()
                     ORDER BY (movie_id, company_id)
                     PRIMARY KEY (movie_id, company_id);""")
         self.client.query("""CREATE TABLE IF NOT EXISTS serie_company(
-                    serie_id       Int256,
-                    company_id     Int256
+                    serie_id       Int64,
+                    company_id     Int64
                     ) ENGINE = MergeTree()
                     ORDER BY (serie_id, company_id)
                     PRIMARY KEY (serie_id, company_id);""")
-        
         print("--------------Vérification de la création de la base--------------")
         db = self.client.query("SHOW DATABASES ILIKE '%Mov%';")
         tab = self.client.query('SHOW TABLES FROM Movies;')

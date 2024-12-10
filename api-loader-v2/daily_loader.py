@@ -127,14 +127,6 @@ class DailyLoader():
             os.mkdir(self.download)
         if not os.path.isdir(self.data) :
             os.mkdir(self.data)
-        with open(os.path.join(self.data, f'{self.movie}.json'), 'w', encoding='utf8') as jsonfile:
-            json.dump({}, jsonfile, indent=4)
-        with open(os.path.join(self.data, f'{self.cast}.json'), 'w', encoding='utf8') as jsonfile: 
-            json.dump({}, jsonfile, indent=4)
-        with open(os.path.join(self.data, f'{self.production}.json'), 'w', encoding='utf8') as jsonfile: 
-            json.dump({}, jsonfile, indent=4)
-        with open(os.path.join(self.data, f'{self.series}.json'), 'w', encoding='utf8') as jsonfile: 
-            json.dump({}, jsonfile, indent=4)
     
     def restart(self):
         """Recreate the structure in download and clean the files in data folder

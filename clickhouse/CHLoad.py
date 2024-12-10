@@ -21,7 +21,7 @@ if __name__ == '__main__':
     load = False
 
     for fichier in fichiers_json:
-        with open(f".\data\{fichier}", 'r') as f:
+        with open(f"./data/{fichier}", 'r') as f:
             data = json.load(f)
         if load:
             db.load_corpus(data=data, type_file=fichier.split('.')[0])
