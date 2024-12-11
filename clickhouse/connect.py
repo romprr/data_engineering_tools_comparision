@@ -50,6 +50,9 @@ class Clickhouse_db:
 
             case 'person_movie_credits' :    
                 self.__insert_1_movie_actor(data, 'listeFilmCredit')
+            
+            case 'person_movie_credits_2':
+                self.__insert_1_movie_actor(data, 'listeFilmCredit')
 
             case 'person_tv_credits' :
                 self.__insert_1_serie_actor(data, 'listeSerieCredit')
@@ -93,7 +96,9 @@ class Clickhouse_db:
 
     def __insert_1_movie_type(self, filmGenre : str, table : str):
         data = []
-        data = [[film_genre_id, filmGenre[film_genre_id]] for film_genre_id in filmGenre.keys()]
+        data += [
+        [movie_genre_id, movieGenre[movie_genre_id]]
+        for movieGenre in filmGenre for movie_genre_id in movieGenre.keys()]
         with Benchmark('Insert movie genre'):
             self.client.insert(table, data, ['id', 'name'], database='Movies')
         print('--------------- Genres films insérés ---------------')
@@ -120,7 +125,6 @@ class Clickhouse_db:
                 str(series[serie_id]['first_air_date']),
                 series[serie_id]['languages'],
                 str(series[serie_id]['last_air_date']),
-                series[serie_id]['number_of_episodes'],
                 series[serie_id]['number_of_seasons'],
                 series[serie_id]['original_language'],
                 series[serie_id]['original_name'],
@@ -129,7 +133,7 @@ class Clickhouse_db:
                 series[serie_id]['vote_count']
                 ] for serie_id in series.keys()]
         with Benchmark('Insert tv series'):        
-            self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'number_of_episode', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
+            self.client.insert(table, data, ['id', 'name', 'created_by', 'first_air_date', 'languages', 'last_air_date', 'number_of_season', 'original_language', 'original_name', 'popularity', 'vote_average', 'vote_count'], database='Movies')
         print('--------------- Séries insérés ---------------')
 
     def __getNameCreatedBy(self, createdBy : dict):
@@ -138,18 +142,16 @@ class Clickhouse_db:
 
     def __insert_1_serie_type(self, serieGenre : str, table : str):
         data = []
-        data += [[serie_genre_id, serieGenre[serie_genre_id]] for serie_genre_id in serieGenre.keys()]
+        data += [[serie_genre_id, serieGenre[serie_genre_id]]
+            for serieGenre in serieGenre for serie_genre_id in serieGenre.keys()]
         with Benchmark('insert tv serie genre'):
             self.client.insert(table, data, ['id', 'name'], database='Movies')
         print('--------------- Genres séries insérés ---------------')
 
     def __insert_1_movie_actor(self, movieActor : dict, table : str):
         data = []
-        data += [[
-            actor_id,
-            actor['id'],
-            None if not actor['character'] else actor['character']
-            ] for actor_id in movieActor.keys() for actor in movieActor[actor_id]]
+        data += [[actors['id'], movie_id, None if not actors['character'] else actors['character']
+    ] for movie_id in movieActor.keys() for actors in movieActor[movie_id]['cast']]
         with Benchmark('Insert relation movie_actors'):    
             self.client.insert(table, data, ['actor_id', 'movie_id', 'character'], database='Movies')
         print('--------------- Relation movie-acteur insérés ---------------')
@@ -170,11 +172,9 @@ class Clickhouse_db:
         print('--------------- Acteurs insérés ---------------')
 
     def __insert_1_serie_actor(self, serieActor : dict, table : str):
-        data = [[
-            actor_id, 
-            actor['id'], 
-            None if not actor['character'] else actor['character']  
-            ] for actor_id in serieActor.keys() for actor in serieActor[actor_id]]
+        data = []
+        data += [[actors['id'], serie_id, None if not actors['character'] else actors['character']
+    ] for serie_id in serieActor.keys() for actors in serieActor[serie_id]['cast']]
         with Benchmark('Insert relation tv series_actors'):             
             self.client.insert(table, data, ['actor_id', 'serie_id', 'character'], database='Movies')
         print('--------------- Relation série-acteur insérés ---------------')
@@ -255,7 +255,6 @@ class Clickhouse_db:
                         first_air_date        Nullable(String),
                         languages             Array(String),
                         last_air_date         Nullable(String),
-                        number_of_episode     Int64,
                         number_of_season      Int64,
                         original_language     String,
                         original_name         String,
@@ -285,7 +284,7 @@ class Clickhouse_db:
                         birthday              Nullable(String),
                         deathday              Nullable(String),
                         gender                Int64,
-                        known_for_department  String,
+                        known_for_department  Nullable(String),
                         place_of_birth        Nullable(String)
                     ) ENGINE = MergeTree()
                     ORDER BY actor_id
@@ -327,7 +326,6 @@ class Clickhouse_db:
                     ) ENGINE = MergeTree()
                     ORDER BY (serie_id, company_id)
                     PRIMARY KEY (serie_id, company_id);""")
-        
         print("--------------Vérification de la création de la base--------------")
         db = self.client.query("SHOW DATABASES ILIKE '%Mov%';")
         tab = self.client.query('SHOW TABLES FROM Movies;')

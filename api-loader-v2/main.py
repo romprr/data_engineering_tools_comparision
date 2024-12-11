@@ -30,7 +30,16 @@ if __name__ == '__main__':
     
     # a_loader.loadXCastingCreditsV2PROMAX(a_loader.movie)
     
-    a_loader.loadAllCredits(a_loader.movie, nb_oc_per_file=25_000, ask_user_to_stop=False)
+    # a_loader.loadAllCredits(a_loader.series, d.series, nb_oc_per_file=25_000, ask_user_to_stop=False)
+    
+    # a_loader.merge_files(d.series)
+    # a_loader.merge_files(a_loader.movie)
+    # a_loader.merge_files(d.production)
+    # a_loader.merge_files(a_loader.cast)
+    
+    # a_loader.merge_files(f'credits_{d.series}_')
+    a_loader.merge_in_multiple_files(f'credits_{a_loader.movie}_')
+    
     
     # Code pour charger par plage de 200 requêtes
     # a_loader.load_all(a_loader.series, d.series, 200)
