@@ -1,6 +1,7 @@
 import json
 import os
 from google.cloud import bigquery
+from google.api_core import retry
 import time
 
 client = bigquery.Client()
@@ -65,43 +66,38 @@ def convert_jsonl_to_bigquery_format(jsonl_file_path, output_file_path):
 # Fonction pour charger les données dans BigQuery
 def load_data_to_bigquery(db_id, data):
     temps_insertion = 0
-    for index in range(0, data['number']):
-        if os.path.exists(f"data/{data['name']}{index}.json"):
-            json_to_jsonl(f"data/{data['name']}{index}.json", f"data/{data['name']}.jsonl")
-            
-            convert_jsonl_to_bigquery_format(f"data/{data['name']}.jsonl", f"data/{data['name']}_BG_format.jsonl")
+    client = bigquery.Client()
 
-            if index == 0:
-                create_table_if_not_exists(db_id + '.' + data['name'], data['schema'])
-            
-            count_rows = 0
-            rows_to_insert = []
-            with open(f"data/{data['name']}_BG_format.jsonl", 'r', encoding='utf-8') as file:
-                for line in file:
-                    rows_to_insert.append(json.loads(line))
-                    count_rows += 1
-                    if len(rows_to_insert) >= 500:
-                        start_time = time.time()
-                        errors = client.insert_rows_json(db_id + '.' + data['name'], rows_to_insert)
-                        end_time = time.time()
-                        temps_insertion += end_time - start_time
-                        if errors:
-                            print(f"Erreurs lors de l'insertion de {data['name']} : {errors}")
-                        rows_to_insert = []
+    combined_json_file = f"data/{data['name']}_combined.jsonl"
+    combine_json_files(data['name'], data['number'], combined_json_file)
+    # json_to_jsonl(combined_json_file, f"data/{data['name']}.jsonl")
+    convert_jsonl_to_bigquery_format(f"data/{data['name']}_combined.jsonl", f"data/{data['name']}_BG_format.jsonl")
 
-            if rows_to_insert:
-                start_time = time.time()
-                errors = client.insert_rows_json(db_id + '.' + data['name'], rows_to_insert)
-                end_time = time.time()
-                temps_insertion += end_time - start_time
-                if errors:
-                    print(f"Erreurs lors de l'insertion de {data['name']} : {errors}")
+    create_table_if_not_exists(f"{db_id}.{data['name']}", data['schema'])
+    
+    table_id = f"{db_id}.{data['name']}"
+    
+    with open(f"data/{data['name']}_BG_format.jsonl", "rb") as source_file:
+        job_config = bigquery.LoadJobConfig(
+            source_format=bigquery.SourceFormat.NEWLINE_DELIMITED_JSON
+        )
+        
+        start_time = time.time()
+        load_job = client.load_table_from_file(source_file, table_id, job_config=job_config)
+        load_job.result()
+        end_time = time.time()
 
-            print(f"{count_rows} lignes de {data['name']} ont été insérées avec succès")
-            print(f"{data['name'] + str(index)} inséré")
-            # Supprimer les fichiers temporaires
-            os.remove(f"data/{data['name']}.jsonl")
-            os.remove(f"data/{data['name']}_BG_format.jsonl")
+        temps_insertion += end_time - start_time
+
+        if load_job.errors:
+            print(f"Erreurs lors du chargement des données : {load_job.errors}")
+        else:
+            print(f"{load_job.output_rows} lignes ont été insérées avec succès dans {table_id}")
+
+    # Supprimer les fichiers temporaires
+    os.remove(f"data/{data['name']}_combined.jsonl")
+    os.remove(f"data/{data['name']}_BG_format.jsonl")
+
     return temps_insertion
 
 # Fonction pour charger directement un petit fichier JSONL qui n'a pas besoin
@@ -131,3 +127,26 @@ def load_transformed_data_to_bigquery(db_id, data):
         print(f"{count_rows} lignes de {data['name']} ont été insérées avec succès")
     
     return temps_insertion
+
+# fonction permettant de combiner plusieurs fichiers json
+def combine_json_files(base_name, num_files, output_file_jsonl):
+    with open(output_file_jsonl, 'w', encoding='utf-8') as output:
+        for i in range(num_files):
+            file_name = f"data/{base_name}{i}.json"
+            if os.path.exists(file_name):
+                with open(file_name, 'r', encoding='utf-8') as json_file:
+                    try:
+                        data = json.load(json_file)
+                        if isinstance(data, list):
+                            for item in data:
+                                json.dump(item, output, ensure_ascii=False)
+                                output.write('\n')
+                        else:
+                            json.dump(data, output, ensure_ascii=False)
+                            output.write('\n')
+                    except json.JSONDecodeError as e:
+                        print(f"Erreur de décodage JSON dans {file_name} : {e}")
+            else:
+                print(f"Fichier {file_name} non trouvé, il sera ignoré.")
+
+    print(f"Les fichiers JSON ont été combinés avec succès dans {output_file_jsonl}")
