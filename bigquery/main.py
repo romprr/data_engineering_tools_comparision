@@ -223,6 +223,6 @@ data_config = [
 
 client = bigquery.Client()
 
-temps = load_data_to_bigquery(db_id, data_config[0])
+temps = load_data_to_bigquery(db_id, data_config[5])
 # temps = load_transformed_data_to_bigquery(db_id, data_config[0])
 print(temps)
