@@ -40,3 +40,7 @@ models:
       +materialized: table
     pg_tests :
       +materialized: table
+    bq:
+      +materialized: table
+    bq_tests :
+      +materialized: table

@@ -1,5 +1,5 @@
 dbt_client:
-  target: dev_postgres
+  target: dev_bigquery
   outputs:
     dev_clickhouse:
       type: clickhouse
@@ -22,7 +22,11 @@ dbt_client:
     dev_bigquery:
       type: bigquery
       method: oauth
-      project: movies
-      dataset: movies
+      project: disco-skyline-436514-j2
+      dataset: TMDB
+      threads: 8
+      keyfile: "cle-bigquery/disco-skyline-436514-j2-d9706147ea72.json"
+      timeout_seconds: 300
+      location: "EU"
       # maximum_bytes_billed: 1_000_000_000   -> a activer et modifier si limite de bits a ne pas dépasser
       
