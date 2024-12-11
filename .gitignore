@@ -1,5 +1,6 @@
 .env
 /.venv
+/dbt_env
 /env
 /download
 /data
@@ -12,6 +13,9 @@
 /clickhouse-s/
 /clickhouse-data/
 /clickhouse-server/
+/Postgres/__pycache__/
+/benchmark/__pycache__/
+/dbt-client/cle-bigquery/
 /*/__pycache__/
 /postgres-data/
 /venv
